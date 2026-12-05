@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCU Speech Synth IDE</title>
+    <!-- Подключение внешних автономных модулей из той же директории -->
+	<script src="./CompilerState.js" onerror="window.__missingCompilerState = true"></script>
+	<script src="./JavaEmitter.js" onerror="window.__missingJavaEmitter = true"></script>
+	<script src="./spek.js" onerror="window.__missingSpek = true"></script>
+    <style>
+        /* Светлая тема по умолчанию (подстраивается под тему браузера Chrome) */
+        :root {
+            color-scheme: light dark;
+            --bg-app: #f6f8fa;
+            --bg-panel: #ffffff;
+            --bg-toolbar: #f0f3f6;
+            --bg-subpanel: #f8fafc;
+            --bg-tab: #dce2e8;
+            --bg-hover: #eaeef2;
+            --border: #d0d7de;
+            --border-subtle: #e2e8f0;
+            --text-main: #1f2328;
+            --text-muted: #57606a;
+            --accent: #0969da;
+            --accent-hover: #0550ae;
+            --hl-line: rgba(255, 224, 102, 0.45);
+            --hl-gutter: #fff8c5;
+
+            /* Токены подсветки Си (светлая тема) */
+            --tok-kw: #cf222e;
+            --tok-type: #0550ae;
+            --tok-pre: #8250df;
+            --tok-str: #0a3069;
+            --tok-com: #6e7781;
+            --tok-num: #116329;
+
+            --code-font-size: 14px;
+            --line-height: 1.5;
+        }
+
+        /* Автоматическая тёмная тема при выборе Dark Mode в настройках Chrome / ОС */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-app: #0d1117;
+                --bg-panel: #161b22;
+                --bg-toolbar: #161b22;
+                --bg-subpanel: #0d1117;
+                --bg-tab: #21262d;
+                --bg-hover: #30363d;
+                --border: #30363d;
+                --border-subtle: #21262d;
+                --text-main: #e6edf3;
+                --text-muted: #8b949e;
+                --accent: #2f81f7;
+                --accent-hover: #58a6ff;
+                --hl-line: rgba(210, 153, 34, 0.25);
+                --hl-gutter: #342d18;
+
+                /* Токены подсветки Си (тёмная тема) */
+                --tok-kw: #ff7b72;
+                --tok-type: #79c0ff;
+                --tok-pre: #d2a8ff;
+                --tok-str: #a5d6ff;
+                --tok-com: #8b949e;
+                --tok-num: #7ee787;
+            }
+        }
+
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg-app);
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        .ide-shell {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100%;
+        }
+
+        /* Верхняя панель управления */
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            background: var(--bg-toolbar);
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            color: var(--text-main);
+            margin-right: 8px;
+            user-select: none;
+        }
+
+        .btn {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-main);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            user-select: none;
+            transition: background 0.12s, border-color 0.12s;
+        }
+        .btn:hover { background: var(--bg-hover); }
+        .btn.primary {
+            background: #1a7f37;
+            border-color: #1a7f37;
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .btn.primary:hover { background: #116329; }
+        .btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+
+        /* Выпадающее меню Сохранить */
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            min-width: 210px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+            z-index: 200;
+            overflow: hidden;
+        }
+        .dropdown-menu.open { display: block; }
+        .dropdown-item {
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 8px 12px;
+            font-size: 12px;
+            color: var(--text-main);
+            cursor: pointer;
+            display: block;
+        }
+        .dropdown-item:last-child { border-bottom: none; }
+        .dropdown-item:hover { background: var(--bg-hover); color: var(--accent); }
+
+        /* Поиск по файлам */
+        .search-box {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 2px 6px;
+            gap: 4px;
+        }
+        .search-box input {
+            border: none;
+            outline: none;
+            font-size: 12px;
+            width: 155px;
+            background: transparent;
+            color: var(--text-main);
+        }
+        .search-count {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-family: ui-monospace, Consolas, monospace;
+            min-width: 38px;
+            text-align: center;
+        }
+        .mini-btn {
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-subpanel);
+            color: var(--text-main);
+            border-radius: 3px;
+            padding: 2px 6px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .mini-btn:hover { background: var(--bg-hover); }
+
+        .topbar-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Строка вкладок подключённых файлов */
+        .file-tabs-bar {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 10px 0 10px;
+            background: var(--bg-toolbar);
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+            flex-shrink: 0;
+        }
+        .file-tab {
+            padding: 6px 12px;
+            font-size: 12px;
+            font-family: ui-monospace, Consolas, monospace;
+            background: var(--bg-tab);
+            border: 1px solid var(--border);
+            border-bottom: none;
+            border-radius: 6px 6px 0 0;
+            cursor: pointer;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            user-select: none;
+        }
+        .file-tab.active {
+            background: var(--bg-panel);
+            color: var(--accent);
+            font-weight: 600;
+            position: relative;
+            top: 1px;
+            border-bottom: 1px solid var(--bg-panel);
+        }
+        .file-tab-close {
+            font-size: 11px;
+            color: var(--text-muted);
+            border-radius: 3px;
+            padding: 0 3px;
+        }
+        .file-tab-close:hover { background: rgba(207, 34, 46, 0.2); color: #cf222e; }
+
+        /* Основная рабочая область: [Левая панель] | [Редактор кода] | [Правая панель: Плеер + Printf] */
+        .workspace {
+            display: flex;
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            position: relative;
+        }
+
+        .sidebar {
+            width: 230px;
+            min-width: 140px;
+            max-width: 480px;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+        .sidebar.collapsed { display: none; }
+
+        .sidebar-controls {
+            display: flex;
+            gap: 4px;
+            padding: 6px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-subpanel);
+        }
+        .sidebar-toggle {
+            flex: 1;
+            padding: 5px 6px;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: var(--bg-panel);
+            color: var(--text-main);
+            cursor: pointer;
+            text-align: center;
+        }
+        .sidebar-toggle:hover { background: var(--bg-hover); }
+
+        .symbol-list {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            padding: 4px;
+            font-family: ui-monospace, Consolas, monospace;
+            font-size: 12px;
+        }
+        .symbol-item {
+            padding: 5px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .symbol-item:hover { background: var(--bg-hover); color: var(--accent); }
+        .symbol-badge {
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            background: var(--bg-subpanel);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+        }
+
+        /* Разделители для изменения ширины панелей мышью */
+        .resizer {
+            width: 5px;
+            cursor: col-resize;
+            background: transparent;
+            transition: background 0.15s;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+        .resizer:hover, .resizer.dragging { background: rgba(47, 129, 247, 0.45); }
+        .resizer.hidden { display: none; }
+
+        /* Центральный редактор кода */
+        .editor-container {
+            flex: 1 1 auto;
+            display: flex;
+            min-width: 180px;
+            background: var(--bg-panel);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .gutter {
+            width: 48px;
+            background: var(--bg-subpanel);
+            border-right: 1px solid var(--border-subtle);
+            padding: 10px 6px;
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-size: var(--code-font-size);
+            line-height: var(--line-height);
+            color: var(--text-muted);
+            text-align: right;
+            user-select: none;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .gutter-row {
+            height: calc(var(--code-font-size) * var(--line-height));
+        }
+        .gutter-row.hl {
+            background: var(--hl-gutter);
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        .code-surface {
+            position: relative;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: auto;
+        }
+
+        .code-highlight, .code-textarea {
+            margin: 0;
+            padding: 10px 12px;
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-size: var(--code-font-size);
+            line-height: var(--line-height);
+            tab-size: 4;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            word-break: normal;
+            border: none;
+            outline: none;
+            width: 100%;
+            min-height: 100%;
+        }
+
+        .code-highlight {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            color: var(--text-main);
+            z-index: 1;
+        }
+
+        .code-textarea {
+            position: relative;
+            background: transparent;
+            color: transparent;
+            caret-color: var(--accent);
+            resize: none;
+            z-index: 2;
+            overflow: hidden;
+        }
+
+        /* Си-тема подсветки синтаксиса */
+        .tok-kw { color: var(--tok-kw); font-weight: 600; }
+        .tok-type { color: var(--tok-type); font-weight: 600; }
+        .tok-pre { color: var(--tok-pre); }
+        .tok-str { color: var(--tok-str); }
+        .tok-com { color: var(--tok-com); font-style: italic; }
+        .tok-num { color: var(--tok-num); }
+        .hl-line-bg {
+            background: var(--hl-line);
+            display: inline;
+            border-radius: 2px;
+        }
+
+        /* Правая панель (Плеер + Терминал printf в единой цветовой гамме темы) */
+        .right-dock {
+            width: 340px;
+            min-width: 200px;
+            max-width: 720px;
+            background: var(--bg-panel);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .audio-panel {
+            padding: 8px 10px;
+            background: var(--bg-subpanel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .audio-controls-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .play-btn {
+            background: var(--accent);
+            color: #ffffff;
+            border: none;
+            border-radius: 5px;
+            padding: 5px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            min-width: 78px;
+            flex-shrink: 0;
+        }
+        .play-btn.playing { background: #cf222e; }
+
+        .time-display {
+            font-family: ui-monospace, Consolas, monospace;
+            font-size: 12px;
+            color: var(--text-main);
+            min-width: 68px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .mini-wave-canvas {
+            flex: 1 1 auto;
+            min-width: 60px;
+            height: 30px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .printf-panel {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-panel);
+            color: var(--text-main);
+        }
+        .printf-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 10px;
+            background: var(--bg-toolbar);
+            border-bottom: 1px solid var(--border);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .printf-output {
+            flex: 1 1 auto;
+            margin: 0;
+            padding: 8px 10px;
+            font-family: ui-monospace, Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.45;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            background: var(--bg-panel);
+            color: var(--text-main);
+        }
+
+        /* Полноэкранный контейнер для spek.js */
+        #spectrum-host {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="ide-shell">
+    <!-- 1. ВЕРХНЯЯ ПАНЕЛЬ -->
+    <div class="topbar">
+        <span class="brand-title">MCU Speech Synth IDE</span>
+
+        <button type="button" class="btn primary" id="btn-build-play">▶ Собрать и проиграть</button>
+
+        <button type="button" class="btn" id="btn-open">📂 Открыть</button>
+        <input type="file" id="file-loader" multiple accept=".c,.h,.wav,.json" style="display:none" />
+
+        <div class="dropdown">
+            <button type="button" class="btn" id="btn-save-toggle">💾 Сохранить ▾</button>
+            <div class="dropdown-menu" id="save-menu">
+                <button type="button" class="dropdown-item" id="save-active-file">main.c</button>
+                <button type="button" class="dropdown-item" id="save-project-all">Проект (.json)</button>
+            </div>
+        </div>
+
+        <button type="button" class="btn active" id="btn-toggle-sidebar">☰ Навигация</button>
+
+        <div class="search-box" title="Поиск по всем подключённым файлам">
+            <span>🔍</span>
+            <input type="text" id="search-input" placeholder="Поиск по файлам..." />
+            <span class="search-count" id="search-count">0/0</span>
+            <button type="button" class="mini-btn" id="search-prev">▲</button>
+            <button type="button" class="mini-btn" id="search-next">▼</button>
+        </div>
+
+        <div class="topbar-right">
+            <button type="button" class="btn" id="btn-font-dec" title="Уменьшить шрифт кода">A-</button>
+            <button type="button" class="btn" id="btn-font-inc" title="Увеличить шрифт кода">A+</button>
+            <button type="button" class="btn" id="btn-open-spectrum">📊 Спектроанализатор</button>
+        </div>
+    </div>
+
+    <!-- 2. ВКЛАДКИ ПОДКЛЮЧЁННЫХ ФАЙЛОВ -->
+    <div class="file-tabs-bar" id="file-tabs"></div>
+
+    <!-- 3. РАБОЧАЯ ОБЛАСТЬ -->
+    <div class="workspace">
+        <!-- Левая панель навигации -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-controls">
+                <button type="button" class="sidebar-toggle" id="toggle-scope">Глобально</button>
+                <button type="button" class="sidebar-toggle" id="toggle-kind">Функции</button>
+            </div>
+            <div class="symbol-list" id="symbol-list"></div>
+        </aside>
+
+        <div class="resizer" id="sidebar-resizer" title="Потяните мышью для изменения ширины навигации"></div>
+
+        <!-- Центральный редактор кода -->
+        <div class="editor-container">
+            <div class="gutter" id="editor-gutter"></div>
+            <div class="code-surface" id="code-surface">
+                <pre class="code-highlight" id="code-highlight" aria-hidden="true"></pre>
+                <textarea class="code-textarea" id="code-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+            </div>
+        </div>
+
+        <div class="resizer" id="right-resizer" title="Потяните мышью для изменения ширины плеера и терминала"></div>
+
+        <!-- Правая панель: аудиовыход + терминал отладочной печати -->
+        <aside class="right-dock" id="right-dock">
+            <div class="audio-panel">
+                <div class="audio-controls-row">
+                    <button type="button" class="play-btn" id="btn-audio-play">▶ Play</button>
+                    <span class="time-display" id="audio-time">00:00.00</span>
+                    <canvas class="mini-wave-canvas" id="mini-wave-canvas" title="Кликните в любое место волны для запуска воспроизведения с этой точки"></canvas>
+                </div>
+            </div>
+
+            <div class="printf-panel">
+                <div class="printf-header">
+                    <span>Консоль отладочной печати (printf)</span>
+                    <button type="button" class="mini-btn" id="btn-clear-log">Очистить</button>
+                </div>
+                <pre class="printf-output" id="printf-output"></pre>
+            </div>
+        </aside>
+    </div>
+</div>
+<!-- Хост полноэкранного спектроанализатора spek.js -->
+<div id="spectrum-host"></div>
+
+<script>
+(function () {
+    "use strict";
+
+    // Получаем ссылку на реестр компилятора из globalThis / window (если скрипт успешно загружен)
+    const getCompilerRegistry = () => window.CompilerRegistry || globalThis.CompilerRegistry || null;
+    const getSpectrumClass = () => window.Cool96Spectrum || globalThis.Cool96Spectrum || null;
+    const getWavDecoder = () => window.decodeWavPCM || globalThis.decodeWavPCM || null;
+
+    const INITIAL_MAIN_C = `#include <stdio.h>
+
+// Генерация тестового тона и запись результата в виртуальный out.wav
+int main(void) {
+    int sample_rate = 16000;
+    int duration_ms = 500;
+    printf("Привет, мир! Запуск синтеза (%d Гц, %d мс)\\n", sample_rate, duration_ms);
+    return 0;
+}
+`;
+
+    const state = {
+        files: {
+            "main.c": INITIAL_MAIN_C
+        },
+        activeFile: "main.c",
+        fontSize: 14,
+        scopeFilter: "global", // "global" | "local"
+        kindFilter: "func",    // "func" | "var"
+        highlightedLine: -1,
+        searchMatches: [],
+        searchIndex: -1,
+        compiledState: null,
+
+        // Аудиосостояние
+        wavFiles: {},
+        audioSamples: new Float32Array(0),
+        audioSampleRate: 16000,
+        isPlaying: false,
+        playOffsetSec: 0,
+        playStartedAtCtxTime: 0,
+        audioCtx: null,
+        audioSource: null,
+        rafId: null,
+
+        spectrumInstance: null
+    };
+
+    const el = {
+        btnBuildPlay: document.getElementById("btn-build-play"),
+        btnOpen: document.getElementById("btn-open"),
+        fileLoader: document.getElementById("file-loader"),
+        btnSaveToggle: document.getElementById("btn-save-toggle"),
+        saveMenu: document.getElementById("save-menu"),
+        saveActiveFile: document.getElementById("save-active-file"),
+        saveProjectAll: document.getElementById("save-project-all"),
+        btnToggleSidebar: document.getElementById("btn-toggle-sidebar"),
+        searchInput: document.getElementById("search-input"),
+        searchCount: document.getElementById("search-count"),
+        searchPrev: document.getElementById("search-prev"),
+        searchNext: document.getElementById("search-next"),
+        btnFontDec: document.getElementById("btn-font-dec"),
+        btnFontInc: document.getElementById("btn-font-inc"),
+        btnOpenSpectrum: document.getElementById("btn-open-spectrum"),
+
+        fileTabs: document.getElementById("file-tabs"),
+        sidebar: document.getElementById("sidebar"),
+        sidebarResizer: document.getElementById("sidebar-resizer"),
+        rightDock: document.getElementById("right-dock"),
+        rightResizer: document.getElementById("right-resizer"),
+        toggleScope: document.getElementById("toggle-scope"),
+        toggleKind: document.getElementById("toggle-kind"),
+        symbolList: document.getElementById("symbol-list"),
+
+        gutter: document.getElementById("editor-gutter"),
+        codeSurface: document.getElementById("code-surface"),
+        codeHighlight: document.getElementById("code-highlight"),
+        codeTextarea: document.getElementById("code-textarea"),
+
+        btnAudioPlay: document.getElementById("btn-audio-play"),
+        audioTime: document.getElementById("audio-time"),
+        miniWave: document.getElementById("mini-wave-canvas"),
+        printfOutput: document.getElementById("printf-output"),
+        btnClearLog: document.getElementById("btn-clear-log"),
+        spectrumHost: document.getElementById("spectrum-host")
+    };
+
+    function logPrint(msg) {
+        el.printfOutput.textContent += msg + "\n";
+        el.printfOutput.scrollTop = el.printfOutput.scrollHeight;
+    }
+
+    // Проверка загрузки внешних модулей из той же директории
+    function checkExternalScripts() {
+        if (window.__missingCompilerState || !getCompilerRegistry()) {
+            logPrint("[Внимание] Модуль CompilerState.js не загружен. Проверьте, что в файле CompilerState.js сохранён чистый JS-код (без тегов <script> или ```javascript) и он лежит рядом с index.html.");
+        }
+		if (window.__missingJavaEmitter || !window.JavaEmitter) {
+			logPrint("[Внимание] Модуль JavaEmitter.js не загружен.");
+		}
+        if (window.__missingSpek || !getSpectrumClass()) {
+            logPrint("[Внимание] Модуль spek.js не загружен. Проверьте, что в файле spek.js сохранён чистый JS-код без обёрток и он лежит рядом с index.html.");
+        }
+    }
+
+    function createSynthesizedWavBuffer(samples, sampleRate) {
+        const numSamples = samples.length;
+        const dataSize = numSamples * 2;
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+
+        const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, dataSize, true);
+
+        for (let i = 0; i < numSamples; i++) {
+            const s = Math.max(-1, Math.min(1, samples[i]));
+            view.setInt16(44 + i * 2, s < 0 ? s * 32768 : s * 32767, true);
+        }
+        return buffer;
+    }
+
+    // =========================================================================
+    // 1. УПРАВЛЕНИЕ ВКЛАДКАМИ ФАЙЛОВ (main.c ВСЕГДА КРАЙНИЙ СЛЕВА)
+    // =========================================================================
+    function getOrderedFileNames() {
+        const names = Object.keys(state.files);
+        const others = names.filter(n => n !== "main.c");
+        return state.files["main.c"] !== undefined ? ["main.c", ...others] : others;
+    }
+
+    function renderTabs() {
+        const ordered = getOrderedFileNames();
+        el.fileTabs.innerHTML = "";
+        for (const name of ordered) {
+            const tab = document.createElement("div");
+            tab.className = "file-tab" + (name === state.activeFile ? " active" : "");
+            tab.textContent = name;
+            tab.addEventListener("click", () => switchFile(name));
+
+            if (name !== "main.c") {
+                const closeBtn = document.createElement("span");
+                closeBtn.className = "file-tab-close";
+                closeBtn.textContent = "✕";
+                closeBtn.title = "Удалить файл из проекта";
+                closeBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    delete state.files[name];
+                    if (state.activeFile === name) state.activeFile = "main.c";
+                    renderTabs();
+                    loadActiveFileToEditor();
+                    runParserAndRefreshNav();
+                });
+                tab.appendChild(closeBtn);
+            }
+            el.fileTabs.appendChild(tab);
+        }
+        el.saveActiveFile.textContent = state.activeFile;
+    }
+
+    function switchFile(fileName, lineToHighlight = -1) {
+        if (state.files[fileName] === undefined) return;
+        state.activeFile = fileName;
+        state.highlightedLine = lineToHighlight;
+        renderTabs();
+        loadActiveFileToEditor();
+        renderSymbolList();
+        if (lineToHighlight > 0) {
+            scrollToLine(lineToHighlight);
+        }
+    }
+
+    // =========================================================================
+    // 2. РЕДАКТОР КОДА: ПОДСВЕТКА СИ, ПЕРЕНОС ПО ПРОБЕЛУ И НУМЕРАЦИЯ С ПРОПУСКОМ
+    // =========================================================================
+    function highlightCSyntax(text, hlLineNumber) {
+        const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const lines = text.split("\n");
+
+        const tokenRegex = /(\/\/.*$|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|^\s*#\s*[a-zA-Z_]+|\b(?:if|else|while|for|do|switch|case|default|return|sizeof|break|continue|goto|struct|union|enum|typedef|const|static|volatile|extern)\b|\b(?:void|char|short|int|long|float|double|signed|unsigned|bool|_Bool|uint8_t|int16_t|int32_t|uint32_t|size_t)\b|\b0x[0-9a-fA-F]+|\b\d+(?:\.\d+)?f?\b)/gm;
+
+        return lines.map((line, idx) => {
+            const lineNum = idx + 1;
+            let result = "";
+            let lastIdx = 0;
+            tokenRegex.lastIndex = 0;
+            let m;
+            while ((m = tokenRegex.exec(line)) !== null) {
+                result += esc(line.slice(lastIdx, m.index));
+                const tok = m[0];
+                let cls = "tok-kw";
+                if (tok.startsWith("//") || tok.startsWith("/*")) cls = "tok-com";
+                else if (tok.startsWith('"') || tok.startsWith("'")) cls = "tok-str";
+                else if (tok.trim().startsWith("#")) cls = "tok-pre";
+                else if (/^(?:0x|\d)/.test(tok)) cls = "tok-num";
+                else if (/^(?:void|char|short|int|long|float|double|signed|unsigned|bool|_Bool|uint8_t|int16_t|int32_t|uint32_t|size_t)$/.test(tok)) cls = "tok-type";
+
+                result += `<span class="${cls}">${esc(tok)}</span>`;
+                lastIdx = m.index + tok.length;
+            }
+            result += esc(line.slice(lastIdx));
+            if (result === "") result = " ";
+            return lineNum === hlLineNumber ? `<span class="hl-line-bg">${result}</span>` : result;
+        }).join("\n");
+    }
+
+    function updateGutterWithWrap() {
+        const text = el.codeTextarea.value;
+        const lines = text.split("\n");
+        const style = window.getComputedStyle(el.codeTextarea);
+        const availWidth = Math.max(80, el.codeTextarea.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+
+        const probe = document.createElement("span");
+        probe.style.fontFamily = style.fontFamily;
+        probe.style.fontSize = style.fontSize;
+        probe.style.visibility = "hidden";
+        probe.textContent = "MMMMMMMMMM";
+        document.body.appendChild(probe);
+        const charWidth = Math.max(5, probe.getBoundingClientRect().width / 10);
+        document.body.removeChild(probe);
+
+        const maxCharsPerRow = Math.max(8, Math.floor(availWidth / charWidth));
+        let gutterHtml = "";
+
+        for (let i = 0; i < lines.length; i++) {
+            const lineNum = i + 1;
+            const raw = lines[i];
+            const isHl = lineNum === state.highlightedLine ? " hl" : "";
+
+            let visualRows = 1;
+            let cursor = 0;
+            while (raw.length - cursor > maxCharsPerRow) {
+                let breakPos = raw.lastIndexOf(" ", cursor + maxCharsPerRow);
+                if (breakPos <= cursor) {
+                    breakPos = cursor + maxCharsPerRow;
+                } else {
+                    breakPos += 1;
+                }
+                cursor = breakPos;
+                visualRows++;
+            }
+
+            gutterHtml += `<div class="gutter-row${isHl}">${lineNum}</div>`;
+            for (let r = 1; r < visualRows; r++) {
+                gutterHtml += `<div class="gutter-row${isHl}">&nbsp;</div>`;
+            }
+        }
+
+        el.gutter.innerHTML = gutterHtml;
+        el.gutter.scrollTop = el.codeSurface.scrollTop;
+    }
+
+    function syncEditorRender() {
+        const val = el.codeTextarea.value;
+        state.files[state.activeFile] = val;
+        el.codeHighlight.innerHTML = highlightCSyntax(val, state.highlightedLine);
+        el.codeTextarea.style.height = "auto";
+        el.codeTextarea.style.height = Math.max(el.codeSurface.clientHeight, el.codeHighlight.scrollHeight) + "px";
+        updateGutterWithWrap();
+    }
+
+    function loadActiveFileToEditor() {
+        el.codeTextarea.value = state.files[state.activeFile] || "";
+        syncEditorRender();
+    }
+
+    function scrollToLine(lineNum) {
+        const lineHeightPx = state.fontSize * 1.5;
+        el.codeSurface.scrollTop = Math.max(0, (lineNum - 4) * lineHeightPx);
+        el.gutter.scrollTop = el.codeSurface.scrollTop;
+    }
+
+    let editorInputTimer = null;
+
+    el.codeTextarea.addEventListener("input", () => {
+        state.highlightedLine = -1;
+        state.files[state.activeFile] = el.codeTextarea.value;
+
+        clearTimeout(editorInputTimer);
+        editorInputTimer = setTimeout(() => {
+            syncEditorRender();
+        }, 120);
+    });
+
+    el.codeSurface.addEventListener("scroll", () => {
+        el.gutter.scrollTop = el.codeSurface.scrollTop;
+    });
+
+    window.addEventListener("resize", () => {
+        updateGutterWithWrap();
+        drawMiniWaveform();
+    });
+
+    // Реагируем на изменение темы браузера в реальном времени (перерисовка мини-волны)
+    if (window.matchMedia) {
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+            drawMiniWaveform();
+        });
+    }
+
+    // =========================================================================
+    // 3. ИНТЕГРАЦИЯ С CompilerState.js И НАВИГАЦИЯ ПО ФУНКЦИЯМ / ПЕРЕМЕННЫМ
+    // =========================================================================
+    function findLineInFile(fileName, symbolName) {
+        if (!fileName || !state.files[fileName] || !symbolName) return 1;
+		const content = state.files[fileName];
+        if (!content) return 1;
+        const lines = content.split("\n");
+        const re = new RegExp(`\\b${symbolName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
+        for (let i = 0; i < lines.length; i++) {
+            if (re.test(lines[i])) return i + 1;
+        }
+        return 1;
+    }
+
+    function runParserAndRefreshNav() {
+        const registry = getCompilerRegistry();
+        if (!registry) return;
+        try {
+            const { state: parsed } = registry.runAll(state.files);
+            state.compiledState = parsed;
+            renderSymbolList();
+        } catch (err) {
+            // Игнорируем промежуточные синтаксические состояния при наборе текста
+        }
+    }
+
+    function renderSymbolList() {
+        el.symbolList.innerHTML = "";
+        const parsed = state.compiledState;
+        if (!parsed) return;
+
+        const items = [];
+
+        if (state.kindFilter === "func") {
+            for (const [name, fn] of parsed.functions.entries()) {
+                if (state.scopeFilter === "local" && fn.ownerFile !== state.activeFile) continue;
+                items.push({
+                    label: `${fn.name}()`,
+                    badge: fn.ownerFile,
+                    file: fn.ownerFile,
+                    line: findLineInFile(fn.ownerFile, fn.name)
+                });
+            }
+        } else {
+            for (const v of parsed.variables) {
+                if (state.scopeFilter === "global" && !v.isGlobal) continue;
+                if (state.scopeFilter === "local" && (v.isGlobal || v.ownerFile !== state.activeFile)) continue;
+                const dimsLabel = v.dims.length ? `[${v.dims.join("][")}]` : "";
+                items.push({
+                    label: `${v.name}${dimsLabel}`,
+                    badge: v.cType,
+                    file: v.ownerFile,
+                    line: findLineInFile(v.ownerFile, v.name)
+                });
+            }
+        }
+
+        if (items.length === 0) {
+            const empty = document.createElement("div");
+            empty.style.padding = "10px";
+            empty.style.color = "var(--text-muted)";
+            empty.textContent = "Нет элементов в выбранном фильтре";
+            el.symbolList.appendChild(empty);
+            return;
+        }
+
+        for (const item of items) {
+            const row = document.createElement("div");
+            row.className = "symbol-item";
+            row.innerHTML = `<span>${item.label}</span><span class="symbol-badge">${item.badge}</span>`;
+            row.addEventListener("click", () => {
+                switchFile(item.file, item.line);
+            });
+            el.symbolList.appendChild(row);
+        }
+    }
+
+    el.toggleScope.addEventListener("click", () => {
+        state.scopeFilter = state.scopeFilter === "global" ? "local" : "global";
+        el.toggleScope.textContent = state.scopeFilter === "global" ? "Глобально" : "Локально";
+        renderSymbolList();
+    });
+
+    el.toggleKind.addEventListener("click", () => {
+        state.kindFilter = state.kindFilter === "func" ? "var" : "func";
+        el.toggleKind.textContent = state.kindFilter === "func" ? "Функции" : "Переменные";
+        renderSymbolList();
+    });
+
+    el.btnToggleSidebar.addEventListener("click", () => {
+        const isClosed = el.sidebar.classList.toggle("collapsed");
+        el.sidebarResizer.classList.toggle("hidden", isClosed);
+        el.btnToggleSidebar.classList.toggle("active", !isClosed);
+        updateGutterWithWrap();
+    });
+
+    // Управление шириной левой и правой панелей мышью
+    let dragTarget = null; // "left" | "right"
+
+    el.sidebarResizer.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        dragTarget = "left";
+        el.sidebarResizer.classList.add("dragging");
+    });
+
+    el.rightResizer.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        dragTarget = "right";
+        el.rightResizer.classList.add("dragging");
+    });
+
+    window.addEventListener("mousemove", (e) => {
+        if (!dragTarget) return;
+        if (dragTarget === "left") {
+            const newWidth = Math.max(140, Math.min(480, e.clientX));
+            el.sidebar.style.width = newWidth + "px";
+            updateGutterWithWrap();
+        } else if (dragTarget === "right") {
+            const newRightWidth = Math.max(200, Math.min(760, window.innerWidth - e.clientX));
+            el.rightDock.style.width = newRightWidth + "px";
+            updateGutterWithWrap();
+            drawMiniWaveform();
+        }
+    });
+
+    window.addEventListener("mouseup", () => {
+        if (dragTarget) {
+            el.sidebarResizer.classList.remove("dragging");
+            el.rightResizer.classList.remove("dragging");
+            dragTarget = null;
+        }
+    });
+
+    // =========================================================================
+    // 4. ПОИСК ПО ПОДКЛЮЧЁННЫМ ФАЙЛАМ С ПЕРЕКЛЮЧЕНИЕМ И ПОДСВЕТКОЙ СТРОКИ
+    // =========================================================================
+    function updateSearchMatches() {
+        const query = el.searchInput.value.trim().toLowerCase();
+        state.searchMatches = [];
+        state.searchIndex = -1;
+
+        if (!query) {
+            el.searchCount.textContent = "0/0";
+            return;
+        }
+
+        for (const fileName of getOrderedFileNames()) {
+            const lines = (state.files[fileName] || "").split("\n");
+            for (let i = 0; i < lines.length; i++) {
+                if (lines[i].toLowerCase().includes(query)) {
+                    state.searchMatches.push({ file: fileName, line: i + 1 });
+                }
+            }
+        }
+
+        if (state.searchMatches.length > 0) {
+            state.searchIndex = 0;
+            jumpToSearchMatch(0);
+        } else {
+            el.searchCount.textContent = "0/0";
+        }
+    }
+
+    function jumpToSearchMatch(idx) {
+        if (state.searchMatches.length === 0) return;
+        state.searchIndex = (idx + state.searchMatches.length) % state.searchMatches.length;
+        const hit = state.searchMatches[state.searchIndex];
+        el.searchCount.textContent = `${state.searchIndex + 1}/${state.searchMatches.length}`;
+        switchFile(hit.file, hit.line);
+    }
+
+    el.searchInput.addEventListener("input", updateSearchMatches);
+    el.searchNext.addEventListener("click", () => jumpToSearchMatch(state.searchIndex + 1));
+    el.searchPrev.addEventListener("click", () => jumpToSearchMatch(state.searchIndex - 1));
+
+    // =========================================================================
+    // 5. ОТКРЫТЬ (.c, .h, .wav, проект .json) И СОХРАНИТЬ (МЕНЮ НА 2 СТРОКИ)
+    // =========================================================================
+    el.btnOpen.addEventListener("click", () => el.fileLoader.click());
+
+    el.fileLoader.addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+
+        for (const f of files) {
+            const lower = f.name.toLowerCase();
+            if (lower.endsWith(".json")) {
+                try {
+                    const obj = JSON.parse(await f.text());
+                    if (obj && typeof obj.files === "object") {
+                        state.files = obj.files;
+                        if (!state.files["main.c"]) state.files["main.c"] = INITIAL_MAIN_C;
+                        state.wavFiles = {};
+                        state.activeFile = "main.c";
+                        logPrint(`[Проект] Загружен проект из ${f.name} (предыдущее содержимое очищено).`);
+                    }
+                } catch (err) {
+                    logPrint(`[Ошибка] Не удалось прочитать проект ${f.name}: ${err.message}`);
+                }
+            } else if (lower.endsWith(".wav")) {
+                const buf = await f.arrayBuffer();
+                state.wavFiles[f.name] = buf;
+                loadWavIntoPlayer(f.name, buf);
+                logPrint(`[WAV] Загружен аудиофайл ${f.name} (${buf.byteLength} байт).`);
+            } else if (lower.endsWith(".c") || lower.endsWith(".h")) {
+                state.files[f.name] = await f.text();
+                state.activeFile = f.name;
+                logPrint(`[Файл] Подключён файл ${f.name}`);
+            }
+        }
+
+        el.fileLoader.value = "";
+        renderTabs();
+        loadActiveFileToEditor();
+        runParserAndRefreshNav();
+    });
+
+    el.btnSaveToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        el.saveMenu.classList.toggle("open");
+    });
+    window.addEventListener("click", () => el.saveMenu.classList.remove("open"));
+
+    function triggerDownload(blob, suggestedName) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = suggestedName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    el.saveActiveFile.addEventListener("click", () => {
+        const name = state.activeFile;
+        const blob = new Blob([state.files[name] || ""], { type: "text/plain;charset=utf-8" });
+        triggerDownload(blob, name);
+    });
+
+    el.saveProjectAll.addEventListener("click", () => {
+        const payload = JSON.stringify({ files: state.files }, null, 2);
+        const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+        triggerDownload(blob, "mcu_synth_project.json");
+    });
+
+    // =========================================================================
+    // 6. МАСШТАБ ШРИФТА КОДА (+/-)
+    // =========================================================================
+    function applyCodeFontSize() {
+        document.documentElement.style.setProperty("--code-font-size", state.fontSize + "px");
+        syncEditorRender();
+    }
+    el.btnFontInc.addEventListener("click", () => {
+        state.fontSize = Math.min(26, state.fontSize + 1);
+        applyCodeFontSize();
+    });
+    el.btnFontDec.addEventListener("click", () => {
+        state.fontSize = Math.max(10, state.fontSize - 1);
+        applyCodeFontSize();
+    });
+
+    // =========================================================================
+    // 7. КОМПИЛЯЦИЯ, ПОИСК СОЗДАННОГО .WAV В ОБЩЕМ МАССИВЕ И КОМПАКТНЫЙ ПЛЕЕР
+    // =========================================================================
+    function loadWavIntoPlayer(wavName, arrayBuffer) {
+        const decoder = getWavDecoder();
+        if (decoder) {
+            const { samples, sampleRate } = decoder(arrayBuffer);
+            state.audioSamples = samples;
+            state.audioSampleRate = sampleRate;
+            state.playOffsetSec = 0;
+            updateAudioTimeLabel(0);
+            drawMiniWaveform();
+        }
+    }
+
+    function formatTimeSec(sec) {
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        const cs = Math.floor((sec - Math.floor(sec)) * 100);
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(cs).padStart(2, "0")}`;
+    }
+
+    function updateAudioTimeLabel(currentSec) {
+        const totalSec = state.audioSampleRate > 0 ? state.audioSamples.length / state.audioSampleRate : 0;
+        el.audioTime.textContent = state.isPlaying ? formatTimeSec(currentSec) : formatTimeSec(totalSec);
+    }
+
+    function stopAudioPlayback() {
+        if (state.audioSource) {
+            try { state.audioSource.stop(); } catch (_) {}
+            state.audioSource = null;
+        }
+        if (state.rafId) {
+            cancelAnimationFrame(state.rafId);
+            state.rafId = null;
+        }
+        state.isPlaying = false;
+        el.btnAudioPlay.textContent = "▶ Play";
+        el.btnAudioPlay.classList.remove("playing");
+        updateAudioTimeLabel(0);
+        drawMiniWaveform();
+    }
+
+    function startAudioPlaybackFrom(offsetSec = 0) {
+        if (state.audioSamples.length === 0) return;
+        stopAudioPlayback();
+
+        if (!state.audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            state.audioCtx = new Ctx();
+        }
+        if (state.audioCtx.state === "suspended") state.audioCtx.resume();
+
+        const totalSec = state.audioSamples.length / state.audioSampleRate;
+        const clampedOffset = Math.max(0, Math.min(offsetSec, Math.max(0, totalSec - 0.001)));
+
+        const buf = state.audioCtx.createBuffer(1, state.audioSamples.length, state.audioSampleRate);
+        buf.copyToChannel(state.audioSamples, 0);
+
+        const src = state.audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.connect(state.audioCtx.destination);
+        src.onended = () => {
+            if (state.isPlaying) stopAudioPlayback();
+        };
+
+        state.playOffsetSec = clampedOffset;
+        state.playStartedAtCtxTime = state.audioCtx.currentTime;
+        state.isPlaying = true;
+        el.btnAudioPlay.textContent = "⏹ Stop";
+        el.btnAudioPlay.classList.add("playing");
+
+        src.start(0, clampedOffset);
+        state.audioSource = src;
+
+        const tick = () => {
+            if (!state.isPlaying) return;
+            const elapsed = state.playOffsetSec + (state.audioCtx.currentTime - state.playStartedAtCtxTime);
+            if (elapsed >= totalSec) {
+                stopAudioPlayback();
+                return;
+            }
+            updateAudioTimeLabel(elapsed);
+            drawMiniWaveform(elapsed / totalSec);
+            state.rafId = requestAnimationFrame(tick);
+        };
+        state.rafId = requestAnimationFrame(tick);
+    }
+
+    el.btnAudioPlay.addEventListener("click", () => {
+        if (state.isPlaying) stopAudioPlayback();
+        else startAudioPlaybackFrom(0);
+    });
+
+    el.miniWave.addEventListener("click", (e) => {
+        if (state.audioSamples.length === 0) return;
+        const rect = el.miniWave.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+        const totalSec = state.audioSamples.length / state.audioSampleRate;
+        startAudioPlaybackFrom(ratio * totalSec);
+    });
+
+    function drawMiniWaveform(progressRatio = -1) {
+        const canvas = el.miniWave;
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(60, canvas.clientWidth);
+        const h = Math.max(20, canvas.clientHeight);
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+
+        const styles = getComputedStyle(document.documentElement);
+        const bgCol = styles.getPropertyValue("--bg-panel").trim() || "#ffffff";
+        const mutedCol = styles.getPropertyValue("--text-muted").trim() || "#94a3b8";
+        const accentCol = styles.getPropertyValue("--accent").trim() || "#0969da";
+
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+        ctx.fillStyle = bgCol;
+        ctx.fillRect(0, 0, w, h);
+
+        const samples = state.audioSamples;
+        if (!samples || samples.length === 0) {
+            ctx.fillStyle = mutedCol;
+            ctx.font = "11px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Нет WAV-сигнала", w / 2, h / 2 + 4);
+            return;
+        }
+
+        const barStep = 3;
+        const bars = Math.floor(w / barStep);
+        const chunk = Math.max(1, Math.floor(samples.length / bars));
+
+        for (let b = 0; b < bars; b++) {
+            let peak = 0;
+            const start = b * chunk;
+            const end = Math.min(samples.length, start + chunk);
+            for (let i = start; i < end; i++) {
+                const a = Math.abs(samples[i]);
+                if (a > peak) peak = a;
+            }
+            const barH = Math.max(2, peak * (h - 4));
+            const ratio = b / bars;
+            ctx.fillStyle = (progressRatio >= 0 && ratio <= progressRatio) ? "#16a34a" : accentCol;
+            ctx.fillRect(b * barStep, (h - barH) / 2, 2, barH);
+        }
+    }
+
+ el.btnBuildPlay.addEventListener("click", () => {
+        stopAudioPlayback();
+        const registry = getCompilerRegistry();
+        if (!registry) {
+            logPrint("[Ошибка] CompilerState.js не загружен — сборка невозможна.");
+            return;
+        }
+
+        try {
+            const { state: parsed, executedCount } = registry.runAll(state.files);
+            state.compiledState = parsed;
+            renderSymbolList();
+
+            logPrint(`[Сборка] Выполнено этапов парсера: ${executedCount}. Функций: ${parsed.functions.size}, переменных/массивов: ${parsed.variables.length}.`);
+
+            state.wavFiles = {};
+            if (parsed.artifacts && Array.isArray(parsed.artifacts.stdout)) {
+                for (const line of parsed.artifacts.stdout) {
+                    logPrint(line);
+                }
+            }
+
+            const rawMap = (window.JavaEmitter && window.JavaEmitter.lastWavFiles && Object.keys(window.JavaEmitter.lastWavFiles).length)
+                ? window.JavaEmitter.lastWavFiles
+                : (parsed.artifacts && parsed.artifacts.wavFiles) || {};
+
+            for (const [k, v] of Object.entries(rawMap)) {
+                if (v instanceof ArrayBuffer) {
+                    state.wavFiles[k] = v;
+                } else if (typeof v === "string" && v.length > 0) {
+                    const bin = atob(v);
+                    const bytes = new Uint8Array(bin.length);
+                    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                    state.wavFiles[k] = bytes.buffer;
+                }
+            }
+
+            const allEntries = Object.entries(state.wavFiles);
+            const wavEntry = allEntries.find(
+                ([k, buf]) => k.toLowerCase().includes(".wav") && buf && buf.byteLength >= 44
+            );
+
+            if (!wavEntry) {
+                const info = allEntries.map(([k, b]) => `${k} (${b ? b.byteLength : 0} байт)`).join(", ") || "нет файлов";
+                logPrint(`[Аудио] Валидный WAV (>=44 байт) не получен. Созданные файлы: ${info}`);
+                return;
+            }
+
+            const [wavKey, wavBuf] = wavEntry;
+            loadWavIntoPlayer(wavKey, wavBuf);
+            startAudioPlaybackFrom(0);
+        } catch (err) {
+            logPrint(`[Ошибка компиляции] ${err.stack || err.message}`);
+        }
+    });
+
+    el.btnClearLog.addEventListener("click", () => {
+        el.printfOutput.textContent = "";
+    });
+
+    // =========================================================================
+    // 8. ПОДКЛЮЧЕНИЕ ПОЛНОЭКРАННОГО СПЕКТРОАНАЛИЗАТОРА spek.js
+    // =========================================================================
+    el.btnOpenSpectrum.addEventListener("click", () => {
+        stopAudioPlayback();
+        const SpectrumCls = getSpectrumClass();
+        if (!SpectrumCls) {
+            logPrint("[Ошибка] spek.js не загружен — невозможно открыть спектроанализатор.");
+            return;
+        }
+
+        el.spectrumHost.style.display = "block";
+
+        if (!state.spectrumInstance) {
+            state.spectrumInstance = new SpectrumCls(el.spectrumHost, {
+                sampleRate: state.audioSampleRate,
+                synthBuffer: state.audioSamples,
+                onClose: () => {
+                    el.spectrumHost.style.display = "none";
+                }
+            });
+        } else {
+            if (state.audioSamples.length > 0) {
+                state.spectrumInstance.setSynthBuffer(state.audioSamples, state.audioSampleRate);
+            }
+            state.spectrumInstance.render();
+        }
+    });
+
+    // Начальная инициализация
+    checkExternalScripts();
+    renderTabs();
+    loadActiveFileToEditor();
+    runParserAndRefreshNav();
+    drawMiniWaveform();
+})();
+</script>
+</body>
+</html>
+
+
