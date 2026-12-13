@@ -1,0 +1,1172 @@
+ 1 | 
+   2 | 
+   3 | "use strict";
+   4 | const __statics = {};
+   5 | const __files = {};
+   6 | const __structDefs = {"__anon_struct_7":{"kind":"struct","size":4,"fields":[{"name":"dt","type":"u16","baseType":"u16","ptrDepth":0,"dimensions":[]},{"name":"lvl","type":"i16","baseType":"i16","ptrDepth":0,"dimensions":[]}]},"ept_t":{"kind":"struct","size":4,"fields":[{"name":"dt","type":"u16","baseType":"u16","ptrDepth":0,"dimensions":[]},{"name":"lvl","type":"i16","baseType":"i16","ptrDepth":0,"dimensions":[]}]},"__anon_struct_8":{"kind":"struct","size":4,"fields":[{"name":"acc","type":"u32","baseType":"u32","ptrDepth":0,"dimensions":[]},{"name":"inc","type":"u32","baseType":"u32","ptrDepth":0,"dimensions":[]},{"name":"seg","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"n","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"p","type":"ptr","baseType":"ept_t","ptrDepth":1,"dimensions":[]},{"name":"a","type":"i16","baseType":"i16","ptrDepth":0,"dimensions":[]},{"name":"b","type":"i16","baseType":"i16","ptrDepth":0,"dimensions":[]}]},"estate_t":{"kind":"struct","size":4,"fields":[{"name":"acc","type":"u32","baseType":"u32","ptrDepth":0,"dimensions":[]},{"name":"inc","type":"u32","baseType":"u32","ptrDepth":0,"dimensions":[]},{"name":"seg","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"n","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"p","type":"ptr","baseType":"ept_t","ptrDepth":1,"dimensions":[]},{"name":"a","type":"i16","baseType":"i16","ptrDepth":0,"dimensions":[]},{"name":"b","type":"i16","baseType":"i16","ptrDepth":0,"dimensions":[]}]},"__anon_struct_9":{"kind":"struct","size":4,"fields":[{"name":"f","type":"u16","baseType":"u16","ptrDepth":0,"dimensions":[]},{"name":"bw","type":"u16","baseType":"u16","ptrDepth":0,"dimensions":[]},{"name":"g","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]}]},"fmt_t":{"kind":"struct","size":4,"fields":[{"name":"f","type":"u16","baseType":"u16","ptrDepth":0,"dimensions":[]},{"name":"bw","type":"u16","baseType":"u16","ptrDepth":0,"dimensions":[]},{"name":"g","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]}]},"__anon_struct_10":{"kind":"struct","size":4,"fields":[{"name":"f_q8","type":"i16","baseType":"i16","ptrDepth":0,"dimensions":[]},{"name":"q_q8","type":"i16","baseType":"i16","ptrDepth":0,"dimensions":[]},{"name":"mode","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"gain","type":"u16","baseType":"u16","ptrDepth":0,"dimensions":[]}]},"fric_t":{"kind":"struct","size":4,"fields":[{"name":"f_q8","type":"i16","baseType":"i16","ptrDepth":0,"dimensions":[]},{"name":"q_q8","type":"i16","baseType":"i16","ptrDepth":0,"dimensions":[]},{"name":"mode","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"gain","type":"u16","baseType":"u16","ptrDepth":0,"dimensions":[]}]},"__anon_struct_11":{"kind":"struct","size":4,"fields":[{"name":"type","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"voice","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"dur","type":"u16","baseType":"u16","ptrDepth":0,"dimensions":[]},{"name":"fric","type":"ptr","baseType":"fric_t","ptrDepth":1,"dimensions":[]},{"name":"fm","type":"ptr","baseType":"fmt_t","ptrDepth":1,"dimensions":[]}]},"phone_t":{"kind":"struct","size":4,"fields":[{"name":"type","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"voice","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"dur","type":"u16","baseType":"u16","ptrDepth":0,"dimensions":[]},{"name":"fric","type":"ptr","baseType":"fric_t","ptrDepth":1,"dimensions":[]},{"name":"fm","type":"ptr","baseType":"fmt_t","ptrDepth":1,"dimensions":[]}]},"__anon_struct_12":{"kind":"struct","size":4,"fields":[{"name":"id","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"soft","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"stress","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"smooth","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"f0","type":"u16","baseType":"u16","ptrDepth":0,"dimensions":[]},{"name":"gain","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"dur_ms","type":"u16","baseType":"u16","ptrDepth":0,"dimensions":[]}]},"ph_t":{"kind":"struct","size":4,"fields":[{"name":"id","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"soft","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"stress","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"smooth","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"f0","type":"u16","baseType":"u16","ptrDepth":0,"dimensions":[]},{"name":"gain","type":"u8","baseType":"u8","ptrDepth":0,"dimensions":[]},{"name":"dur_ms","type":"u16","baseType":"u16","ptrDepth":0,"dimensions":[]}]}};
+   7 | const __utf8Enc = new TextEncoder();
+   8 | const __utf8Dec = new TextDecoder("utf-8");
+   9 | 
+  10 | // Создаёт нуль-терминированный массив байтов UTF-8 (const char * / const uint8_t *)
+  11 | const __cstr = (s) => {
+  12 |     const str = String(s ?? "");
+  13 |     const encoded = __utf8Enc.encode(str);
+  14 |     const buf = new Uint8Array(encoded.length + 1);
+  15 |     buf.set(encoded, 0);
+  16 |     buf[encoded.length] = 0;
+  17 |     return buf;
+  18 | };
+  19 | 
+  20 | // Преобразует C-строку (Uint8Array до '\0' или JS-строку) обратно в обычную строку JS
+  21 | const __readCStr = (ptr) => {
+  22 |     if (typeof ptr === "string") return ptr;
+  23 |     if (!ptr) return "";
+  24 |     if (ptr instanceof Uint8Array || ptr instanceof Int8Array) {
+  25 |         let end = 0;
+  26 |         while (end < ptr.length && ptr[end] !== 0) end++;
+  27 |         return __utf8Dec.decode(new Uint8Array(ptr.buffer, ptr.byteOffset, end));
+  28 |     }
+  29 |     return String(ptr);
+  30 | };
+  31 | 
+  32 | // Адресная арифметика указателей (p + offset) поверх TypedArray / Array
+  33 | const __ptrAdd = (ptr, offset) => {
+  34 |     const off = offset | 0;
+  35 |     if (!ptr || off === 0) return ptr;
+  36 |     if (typeof ptr.subarray === "function") {
+  37 |         return ptr.subarray(Math.max(0, off));
+  38 |     }
+  39 |     if (Array.isArray(ptr)) {
+  40 |         return ptr.slice(Math.max(0, off));
+  41 |     }
+  42 |     return ptr;
+  43 | };
+  44 | 
+  45 | // Постфиксный сдвиг указателя (p++ / p--)
+  46 | const __ptrPostStep = (ptr, setter, step) => {
+  47 |     const old = ptr;
+  48 |     setter(__ptrAdd(ptr, step));
+  49 |     return old;
+  50 | };
+  51 | 
+  52 | // Универсальное разыменование указателя (*p и p->field)
+  53 | const __deref = (p) => {
+  54 |     if (!p) return 0;
+  55 |     if (ArrayBuffer.isView(p) || Array.isArray(p)) {
+  56 |         return p.length > 0 ? p[0] : 0;
+  57 |     }
+  58 |     return p;
+  59 | };
+  60 | 
+  61 | const __ovf = (v, canon) => {
+  62 |     if (typeof v !== "number") return v;
+  63 |     switch (canon) {
+  64 |         case "i8":  return ((v) << 24) >> 24;
+  65 |         case "u8":  return (v) & 0xFF;
+  66 |         case "i16": return ((v) << 16) >> 16;
+  67 |         case "u16": return (v) & 0xFFFF;
+  68 |         case "i32": return (v) | 0;
+  69 |         case "u32": return (v) >>> 0;
+  70 |         default:    return v;
+  71 |     }
+  72 | };
+  73 | 
+  74 | function __allocNdArray(TypedArrayCtor, dims, name, structFactory) {
+  75 |         let total = 1;
+  76 |         for (let i = 0; i < dims.length; i++) {
+  77 |             total *= Math.max(1, dims[i] | 0);
+  78 |         }
+  79 |         const buf = new TypedArrayCtor(total);
+  80 |         if (typeof structFactory === "function") {
+  81 |             for (let i = 0; i < total; i++) {
+  82 |                 buf[i] = structFactory();
+  83 |             }
+  84 |         }
+  85 |         buf.__dims = dims;
+  86 |         buf.__name = name || "array";
+  87 |         return buf;
+  88 |     }
+  89 | function __resolveFlatIndex(arr, indices) {
+  90 |         if (!arr) {
+  91 |             throw new Error("Array access on null/undefined reference");
+  92 |         }
+  93 |         const dims = arr.__dims;
+  94 |         if (!dims) {
+  95 |             const idx = indices[0] | 0;
+  96 |             if (idx < 0 || idx >= arr.length) {
+  97 |                 throw new RangeError(`Out of bounds: ${arr.__name || "array"}[${idx}] (len=${arr.length})`);
+  98 |             }
+  99 |             return idx;
+ 100 |         }
+ 101 | 
+ 102 |         if (indices.length > dims.length) {
+ 103 |             throw new Error(`Dimension mismatch for '${arr.__name}': expected at most ${dims.length}D, got ${indices.length}D`);
+ 104 |         }
+ 105 | 
+ 106 |         let flat = 0;
+ 107 |         for (let d = 0; d < indices.length; d++) {
+ 108 |             const idx = indices[d] | 0;
+ 109 |             const limit = dims[d] | 0;
+ 110 |             if (idx < 0 || idx >= limit) {
+ 111 |                 throw new RangeError(
+ 112 |                     `Array index out of bounds in '${arr.__name}': dim #${d} index=${idx}, valid=[0..${limit - 1}]`
+ 113 |                 );
+ 114 |             }
+ 115 |             flat = flat * limit + idx;
+ 116 |         }
+ 117 | 
+ 118 |         // Домножаем на оставшиеся измерения при неполном срезе (например, row в 2D-массиве)
+ 119 |         for (let d = indices.length; d < dims.length; d++) {
+ 120 |             flat *= (dims[d] | 0);
+ 121 |         }
+ 122 | 
+ 123 |         return flat;
+ 124 |     }
+ 125 | function __arrGet(arr, indices) {
+ 126 |         const flat = __resolveFlatIndex(arr, indices);
+ 127 |         const dims = arr && arr.__dims;
+ 128 | 
+ 129 |         // Если передано меньше индексов, чем размерность массива — возвращаем срез (view)
+ 130 |         if (dims && indices.length < dims.length) {
+ 131 |             let subLen = 1;
+ 132 |             for (let d = indices.length; d < dims.length; d++) {
+ 133 |                 subLen *= (dims[d] | 0);
+ 134 |             }
+ 135 |             const subDims = dims.slice(indices.length);
+ 136 |             const view = typeof arr.subarray === "function"
+ 137 |                 ? arr.subarray(flat, flat + subLen)
+ 138 |                 : arr.slice(flat, flat + subLen);
+ 139 |             if (subDims.length > 1) {
+ 140 |                 view.__dims = subDims;
+ 141 |             }
+ 142 |             view.__name = `${arr.__name}[${indices.join("][")}]`;
+ 143 |             return view;
+ 144 |         }
+ 145 | 
+ 146 |         return arr[flat];
+ 147 |     }
+ 148 | function __arrSet(arr, indices, value) {
+ 149 |         if (arr && arr.__dims && indices.length !== arr.__dims.length) {
+ 150 |             throw new Error(`Dimension mismatch on write for '${arr.__name}': expected ${arr.__dims.length}D, got ${indices.length}D`);
+ 151 |         }
+ 152 |         const flat = __resolveFlatIndex(arr, indices);
+ 153 |         arr[flat] = value;
+ 154 |         return arr[flat];
+ 155 |     }
+ 156 | 
+ 157 | const __compoundLit = (typeName, vals) => {
+ 158 |     const def = __structDefs[typeName];
+ 159 |     const obj = {};
+ 160 |     if (def && Array.isArray(def.fields)) {
+ 161 |         for (let i = 0; i < def.fields.length; i++) {
+ 162 |             const f = def.fields[i];
+ 163 |             if (vals[i] !== undefined) {
+ 164 |                 obj[f.name] = vals[i];
+ 165 |             } else if (f.dimensions && f.dimensions.length > 1 && typeof __allocNdArray === "function") {
+ 166 |                 obj[f.name] = __allocNdArray(Int32Array, f.dimensions, f.name);
+ 167 |             } else if (f.dimensions && f.dimensions.length === 1) {
+ 168 |                 obj[f.name] = new Int32Array(Math.max(1, f.dimensions[0] | 0));
+ 169 |             } else if (__structDefs[f.baseType]) {
+ 170 |                 obj[f.name] = __compoundLit(f.baseType, []);
+ 171 |             } else {
+ 172 |                 obj[f.name] = 0;
+ 173 |             }
+ 174 |         }
+ 175 |     }
+ 176 |     return obj;
+ 177 | };
+ 178 | 
+ 179 | const __initStructArray = (typeName, len, initItems) => {
+ 180 |     const n = Math.max(0, len | 0);
+ 181 |     const arr = new Array(n);
+ 182 |     for (let i = 0; i < n; i++) {
+ 183 |         arr[i] = initItems[i] !== undefined ? initItems[i] : __compoundLit(typeName, []);
+ 184 |     }
+ 185 |     return arr;
+ 186 | };
+ 187 | 
+ 188 | const __fillTypedArray = (arr, vals) => {
+ 189 |     for (let i = 0; i < vals.length && i < arr.length; i++) arr[i] = vals[i];
+ 190 |     return arr;
+ 191 | };
+ 192 | 
+ 193 | const __sizeof = (v) => {
+ 194 |     if (!v) return 4;
+ 195 |     if (typeof v === "string" && __structDefs[v]) return __structDefs[v].size || 4;
+ 196 |     if (typeof v.byteLength === "number") return v.byteLength;
+ 197 |     if (Array.isArray(v)) return v.length * 4;
+ 198 |     return 4;
+ 199 | };
+ 200 | 
+ 201 | const memset = (dst, val, bytes) => {
+ 202 |     if (!dst) return dst;
+ 203 |     if (typeof dst.fill === "function") {
+ 204 |         const count = dst.BYTES_PER_ELEMENT ? Math.min(dst.length, Math.floor(bytes / dst.BYTES_PER_ELEMENT)) : dst.length;
+ 205 |         dst.fill(val, 0, count);
+ 206 |     }
+ 207 |     return dst;
+ 208 | };
+ 209 | 
+ 210 | const memcpy = (dst, src, bytes) => {
+ 211 |     if (!dst || !src) return dst;
+ 212 |     if (Array.isArray(dst) && Array.isArray(src)) {
+ 213 |         const n = Math.min(dst.length, src.length);
+ 214 |         for (let i = 0; i < n; i++) dst[i] = Object.assign({}, src[i]);
+ 215 |     } else if (dst.buffer && src.buffer) {
+ 216 |         const dView = new Uint8Array(dst.buffer, dst.byteOffset || 0, dst.byteLength);
+ 217 |         const sView = new Uint8Array(src.buffer, src.byteOffset || 0, Math.min(bytes, src.byteLength));
+ 218 |         dView.set(sView);
+ 219 |     }
+ 220 |     return dst;
+ 221 | };
+ 222 | 
+ 223 | const fopen = (name, mode) => {
+ 224 |     const fileName = __readCStr(name) || "out.wav";
+ 225 |     const f = { name: fileName, pos: 0, size: 0, buf: new Uint8Array(262144) };
+ 226 |     __files[f.name] = f;
+ 227 |     return f;
+ 228 | };
+ 229 | 
+ 230 | const fwrite = (ptr, size, count, f) => {
+ 231 |     if (!f || !f.buf) return 0;
+ 232 |     const total = (size | 0) * (count | 0);
+ 233 |     if (total <= 0) return 0;
+ 234 |     if (f.pos + total > f.buf.length) {
+ 235 |         const next = new Uint8Array(Math.max(f.buf.length * 2, f.pos + total + 65536));
+ 236 |         next.set(f.buf.subarray(0, f.size));
+ 237 |         f.buf = next;
+ 238 |     }
+ 239 |     if (typeof ptr === "string") {
+ 240 |         for (let i = 0; i < total && i < ptr.length; i++) f.buf[f.pos + i] = ptr.charCodeAt(i) & 0xFF;
+ 241 |     } else if (ptr && ptr.buffer) {
+ 242 |         const srcBytes = new Uint8Array(ptr.buffer, ptr.byteOffset || 0, Math.min(total, ptr.byteLength));
+ 243 |         f.buf.set(srcBytes, f.pos);
+ 244 |     } else if (typeof ptr === "number") {
+ 245 |         const tmp = new DataView(f.buf.buffer);
+ 246 |         if (total === 4) tmp.setUint32(f.pos, ptr >>> 0, true);
+ 247 |         else if (total === 2) tmp.setUint16(f.pos, ptr & 0xFFFF, true);
+ 248 |         else if (total === 1) f.buf[f.pos] = ptr & 0xFF;
+ 249 |     }
+ 250 |     f.pos += total;
+ 251 |     if (f.pos > f.size) f.size = f.pos;
+ 252 |     return count | 0;
+ 253 | };
+ 254 | 
+ 255 | const SEEK_SET = 0, SEEK_CUR = 1, SEEK_END = 2;
+ 256 | const fseek = (f, off, whence) => {
+ 257 |     if (!f) return -1;
+ 258 |     if (whence === 0) f.pos = off | 0;
+ 259 |     else if (whence === 1) f.pos = (f.pos + (off | 0)) | 0;
+ 260 |     else if (whence === 2) f.pos = (f.size + (off | 0)) | 0;
+ 261 |     return 0;
+ 262 | };
+ 263 | const fclose = (f) => 0;
+ 264 | const perror = (msg) => __stdout.push(__readCStr(msg) || "error");
+ 265 | const printf = (fmt, ...args) => {
+ 266 |     const out = __formatPrintf(__readCStr(fmt), args);
+ 267 |     for (const line of out.split("\n")) {
+ 268 |         if (line !== "") __stdout.push(line);
+ 269 |     }
+ 270 | };
+ 271 | 
+ 272 | 
+ 273 | // === ГЛОБАЛЬНЫЕ СИМВОЛЫ, СТРУКТУРЫ И МАССИВЫ ===
+ 274 | let rng_state = __ovf(0x12345678, "u32");
+ 275 | const FM_A = __initStructArray("fmt_t", 3, [__compoundLit("fmt_t", [780, 180, 128]), __compoundLit("fmt_t", [1280, 220, 115]), __compoundLit("fmt_t", [3200, 450, 65])]);
+ 276 | const FM_O = __initStructArray("fmt_t", 3, [__compoundLit("fmt_t", [500, 140, 128]), __compoundLit("fmt_t", [900, 180, 110]), __compoundLit("fmt_t", [3100, 450, 55])]);
+ 277 | const FM_U = __initStructArray("fmt_t", 3, [__compoundLit("fmt_t", [320, 110, 128]), __compoundLit("fmt_t", [650, 150, 100]), __compoundLit("fmt_t", [3000, 450, 45])]);
+ 278 | const FM_E = __initStructArray("fmt_t", 3, [__compoundLit("fmt_t", [540, 160, 128]), __compoundLit("fmt_t", [1850, 240, 110]), __compoundLit("fmt_t", [3200, 450, 65])]);
+ 279 | const FM_I = __initStructArray("fmt_t", 3, [__compoundLit("fmt_t", [320, 110, 120]), __compoundLit("fmt_t", [2250, 240, 115]), __compoundLit("fmt_t", [3500, 450, 75])]);
+ 280 | const FM_Y = __initStructArray("fmt_t", 3, [__compoundLit("fmt_t", [420, 140, 128]), __compoundLit("fmt_t", [1550, 220, 105]), __compoundLit("fmt_t", [3100, 450, 55])]);
+ 281 | const FM_M = __initStructArray("fmt_t", 3, [__compoundLit("fmt_t", [250, 60, 128]), __compoundLit("fmt_t", [1100, 150, 50]), __compoundLit("fmt_t", [2200, 200, 20])]);
+ 282 | const FM_N = __initStructArray("fmt_t", 3, [__compoundLit("fmt_t", [250, 60, 128]), __compoundLit("fmt_t", [1600, 150, 80]), __compoundLit("fmt_t", [2600, 200, 40])]);
+ 283 | const FM_L = __initStructArray("fmt_t", 3, [__compoundLit("fmt_t", [350, 80, 120]), __compoundLit("fmt_t", [1100, 150, 80]), __compoundLit("fmt_t", [2800, 200, 50])]);
+ 284 | const FM_R = __initStructArray("fmt_t", 3, [__compoundLit("fmt_t", [400, 80, 110]), __compoundLit("fmt_t", [1300, 150, 80]), __compoundLit("fmt_t", [2600, 200, 50])]);
+ 285 | const FM_J = __initStructArray("fmt_t", 3, [__compoundLit("fmt_t", [300, 80, 100]), __compoundLit("fmt_t", [2200, 150, 100]), __compoundLit("fmt_t", [3000, 200, 50])]);
+ 286 | let FR_S = __compoundLit("fric_t", [360, 180, 0, 480]);
+ 287 | let FR_Z = __compoundLit("fric_t", [350, 190, 0, 340]);
+ 288 | let FR_SH = __compoundLit("fric_t", [250, 110, 1, 1024]);
+ 289 | let FR_ZH = __compoundLit("fric_t", [240, 120, 1, 750]);
+ 290 | let FR_SC = __compoundLit("fric_t", [310, 115, 1, 900]);
+ 291 | let FR_F = __compoundLit("fric_t", [160, 280, 1, 450]);
+ 292 | let FR_V = __compoundLit("fric_t", [150, 280, 1, 300]);
+ 293 | let FR_X = __compoundLit("fric_t", [190, 220, 1, 550]);
+ 294 | let FR_P = __compoundLit("fric_t", [140, 260, 1, 700]);
+ 295 | let FR_T = __compoundLit("fric_t", [340, 200, 0, 650]);
+ 296 | let FR_K = __compoundLit("fric_t", [210, 180, 1, 750]);
+ 297 | const A = 0;
+ 298 | const O = 1;
+ 299 | const U = 2;
+ 300 | const E = 3;
+ 301 | const I = 4;
+ 302 | const Y = 5;
+ 303 | const M = 6;
+ 304 | const N = 7;
+ 305 | const L = 8;
+ 306 | const R = 9;
+ 307 | const J = 10;
+ 308 | const S = 11;
+ 309 | const Z = 12;
+ 310 | const SH = 13;
+ 311 | const ZH = 14;
+ 312 | const SC = 15;
+ 313 | const F = 16;
+ 314 | const V = 17;
+ 315 | const X = 18;
+ 316 | const P = 19;
+ 317 | const B = 20;
+ 318 | const T = 21;
+ 319 | const D = 22;
+ 320 | const K = 23;
+ 321 | const G = 24;
+ 322 | const C = 25;
+ 323 | const CH = 26;
+ 324 | const PAU = 27;
+ 325 | const NPH = 28;
+ 326 | const PH = __initStructArray("phone_t", 28, []);
+ 327 | const seq = __initStructArray("ph_t", 512, []);
+ 328 | let nseq = 0;
+ 329 | let g_f0 = __ovf(220, "i32");
+ 330 | let g_gain = __ovf(100, "i32");
+ 331 | let g_smooth = __ovf(0, "i32");
+ 332 | const phase = new Uint32Array(32);
+ 333 | let cur_f0_q16 = __ovf(220 << 16, "i32");
+ 334 | const obuf = new Int16Array(1024);
+ 335 | let olen = 0;
+ 336 | let outf = null;
+ 337 | let total_out = 0;
+ 338 | const VOWEL_PHASE_INIT = __fillTypedArray(__allocNdArray(Uint16Array, [6, 26], "VOWEL_PHASE_INIT"), [63808, 65504, 3616, 0, 28576, 0, 4928, 64352, 47840, 4288, 61408, 3904, 17856, 65472, 24704, 65472, 3712, 64960, 50752, 62432, 1120, 53344, 58752, 1024, 0, 0, 40032, 32416, 0, 8864, 4544, 2528, 160, 21120, 53184, 54496, 64480, 11808, 8096, 14976, 2592, 64576, 59680, 28960, 30400, 6368, 43840, 51488, 53248, 21376, 59776, 45792, 32736, 0, 5088, 5184, 18656, 58880, 64544, 608, 6880, 4192, 1440, 6336, 35552, 53216, 57184, 61856, 65440, 63744, 192, 52896, 4160, 64544, 8576, 5856, 17952, 17728, 4864, 39072, 0, 32, 4064, 46304, 7520, 35456, 640, 6208, 64608, 59712, 59072, 27392, 61024, 6688, 65184, 2720, 1632, 768, 59936, 9824, 43296, 0, 0, 0, 37184, 0, 65440, 2688, 39264, 64096, 62976, 63200, 43776, 21440, 43040, 800, 63040, 2464, 54048, 52320, 32, 896, 320, 65312, 64128, 0, 54656, 64096, 62112, 128, 65504, 0, 36320, 62848, 2208, 63648, 57984, 32, 1280, 1536, 53312, 15104, 256, 41824, 4000, 61952, 64000, 0, 65248, 61248, 7680, 54496, 23072, 53216, 128, 21568]);
+ 339 | 
+ 340 | // === ФУНКЦИИ ПРОГРАММЫ (AST) ===
+ 341 | 
+ 342 | function sin_f04_q15(x) {
+ 343 |     let z = __ovf(__ovf(((__ovf(Math.imul(x, x), "i32")) >> (12)), "i32"), "i32");
+ 344 |     let res = __ovf(__ovf(((__ovf(((__ovf(Math.imul(269, z), "i32")) - (1431434762)), "i32")) >> (15)), "i32"), "i32");
+ 345 |     (res = __ovf(__ovf(((__ovf(Math.imul(res, z), "i32")) >> (18)), "i32"), "i32"));
+ 346 |     (res = __ovf(__ovf(((__ovf(Math.imul(res, x), "i32")) >> (18)), "i32"), "i32"));
+ 347 |     return __ovf(((res) + (x)), "i32");
+ 348 | }
+ 349 | 
+ 350 | function cos_f04_q15(x) {
+ 351 |     let z = __ovf(__ovf(((__ovf(Math.imul(x, x), "i32")) >> (12)), "i32"), "i32");
+ 352 |     let res = __ovf(__ovf(((__ovf(((__ovf(Math.imul(340, z), "i32")) - (1073741824)), "i32")) >> (15)), "i32"), "i32");
+ 353 |     (res = __ovf(__ovf(((__ovf(Math.imul(res, z), "i32")) >> (19)), "i32"), "i32"));
+ 354 |     (res = __ovf(__ovf(((32768) + (res)), "i32"), "i32"));
+ 355 |     return __ovf(((res) - (__ovf(((res) >> (15)), "i32"))), "i32");
+ 356 | }
+ 357 | 
+ 358 | function seg_f04_q15(x) {
+ 359 |     let res = __ovf(__ovf(((__ovf(((__ovf(Math.imul(6599, x), "i32")) + (1008296028)), "i32")) >> (17)), "i32"), "i32");
+ 360 |     (res = __ovf(__ovf(((__ovf(((__ovf(Math.imul(res, x), "i32")) - (1012739398)), "i32")) >> (16)), "i32"), "i32"));
+ 361 |     (res = __ovf(__ovf(((__ovf(((__ovf(Math.imul(res, x), "i32")) - (1518505663)), "i32")) >> (16)), "i32"), "i32"));
+ 362 |     (res = __ovf(__ovf(((__ovf(((__ovf(Math.imul(res, x), "i32")) + (1518532597)), "i32")) >> (16)), "i32"), "i32"));
+ 363 |     (res = __ovf(__ovf(((__ovf(((__ovf(Math.imul(res, x), "i32")) + (759250286)), "i32")) >> (15)), "i32"), "i32"));
+ 364 |     return res;
+ 365 | }
+ 366 | 
+ 367 | function sin_q15(value_i16) {
+ 368 |     let k = __ovf(__ovf(((__ovf(((value_i16) + (4096)), "i32")) >> (13)), "i32"), "i32");
+ 369 |     let x = __ovf(__ovf(((value_i16) - (__ovf(((k) << (13)), "i32"))), "i32"), "i32");
+ 370 |     let s = __ovf(__ovf(((x) >> (31)), "i32"), "i32");
+ 371 |     (x = __ovf(__ovf(((__ovf(Math.imul(x, 205887), "i32")) >> (16)), "i32"), "i32"));
+ 372 |     let out = __ovf(0, "i32");
+ 373 |     if (__ovf(((k) & (1)), "i32"))
+ 374 |         {
+ 375 |             if (__ovf(((k) & (2)), "i32"))
+ 376 |                 (x = __ovf(__ovf(-(x), "i32"), "i32"));
+ 377 |             (out = __ovf(seg_f04_q15(x), "i32"));
+ 378 |         }
+ 379 |     else
+ 380 |         {
+ 381 |             if (__ovf(((k) & (2)), "i32"))
+ 382 |                 (out = __ovf(cos_f04_q15(x), "i32"));
+ 383 |             else
+ 384 |                 (out = __ovf(__ovf(((sin_f04_q15(x)) - (s)), "i32"), "i32"));
+ 385 |         }
+ 386 |     if (__ovf(((k) & (4)), "i32"))
+ 387 |         (out = __ovf(__ovf(-(out), "i32"), "i32"));
+ 388 |     return out;
+ 389 | }
+ 390 | 
+ 391 | function os_Random(range) {
+ 392 |     let x = __ovf(rng_state, "u32");
+ 393 |     (x = __ovf(((x) ^ (__ovf(((x) >> (12)), "i32"))), "i32"));
+ 394 |     (x = __ovf(((x) ^ (__ovf(((x) << (25)), "i32"))), "i32"));
+ 395 |     (x = __ovf(((x) ^ (__ovf(((x) >> (27)), "i32"))), "i32"));
+ 396 |     (rng_state = __ovf(x, "i32"));
+ 397 |     return (range ? __ovf(((x) % (range)), "u32") : x);
+ 398 | }
+ 399 | 
+ 400 | function svf_noise(f_q8, q_q8, mode) {
+ 401 |     if (!__statics["svf_noise"]) __statics["svf_noise"] = {};
+ 402 |     if (__statics["svf_noise"].low === undefined) __statics["svf_noise"].low = __ovf(0, "i32");
+ 403 |     if (__statics["svf_noise"].band === undefined) __statics["svf_noise"].band = __ovf(0, "i32");
+ 404 |     let white = __ovf(__ovf(((__ovf(0, "i32")) >> (21)), "i32"), "i32");
+ 405 |     let high = __ovf(__ovf(((__ovf(((white) - (__statics["svf_noise"].low)), "i32")) - (__ovf(((__ovf(Math.imul(q_q8, __statics["svf_noise"].band), "i32")) >> (8)), "i32"))), "i32"), "i32");
+ 406 |     (__statics["svf_noise"].band = __ovf(((__statics["svf_noise"].band) + (__ovf(((__ovf(Math.imul(f_q8, high), "i32")) >> (8)), "i32"))), "i32"));
+ 407 |     (__statics["svf_noise"].low = __ovf(((__statics["svf_noise"].low) + (__ovf(((__ovf(Math.imul(f_q8, __statics["svf_noise"].band), "i32")) >> (8)), "i32"))), "i32"));
+ 408 |     if ((mode == 0))
+ 409 |         return high;
+ 410 |     return __statics["svf_noise"].band;
+ 411 | }
+ 412 | 
+ 413 | function env_build(e, pts, n) {
+ 414 |     (__deref(e).p = __ovf(pts, "i32"));
+ 415 |     (__deref(e).n = __ovf(n, "i32"));
+ 416 |     (__deref(e).seg = __ovf(0, "i32"));
+ 417 |     (__deref(e).acc = __ovf(0, "i32"));
+ 418 |     (__deref(e).a = __ovf(0, "i32"));
+ 419 |     (__deref(e).b = __ovf(pts[0].lvl, "i32"));
+ 420 |     (__deref(e).inc = __ovf((pts[0].dt ? __ovf(Math.trunc((4294967295) / (pts[0].dt)), "i32") : 4294967295), "i32"));
+ 421 | }
+ 422 | 
+ 423 | function env_tick(e) {
+ 424 |     let pts = __deref(e).p;
+ 425 |     if ((__deref(e).n == 1))
+ 426 |         return __deref(e).b;
+ 427 |     let t = __ovf(__ovf(((__deref(e).acc) >>> (17)), "u32"), "i32");
+ 428 |     let u2 = __ovf(__ovf(((__ovf(Math.imul(t, t), "i32")) >> (15)), "i32"), "u32");
+ 429 |     let u3 = __ovf(__ovf(((__ovf(Math.imul(u2, t), "u32")) >>> (15)), "u32"), "u32");
+ 430 |     let s = __ovf(__ovf(((__ovf(Math.imul(3, u2), "u32")) - (__ovf(Math.imul(2, u3), "u32"))), "u32"), "i32");
+ 431 |     let lvl = __ovf(__ovf(((__deref(e).a) + (__ovf(((__ovf(Math.imul(__ovf(((__deref(e).b) - (__deref(e).a)), "i32"), s), "i32")) >> (15)), "i32"))), "i32"), "i32");
+ 432 |     let na = __ovf(__ovf(((__deref(e).acc) + (__deref(e).inc)), "u32"), "u32");
+ 433 |     if ((na < __deref(e).acc))
+ 434 |         {
+ 435 |             if (((__deref(e).seg = __ovf((__deref(e).seg) + 1, "u8")) >= __deref(e).n))
+ 436 |                 {
+ 437 |                     (__deref(e).acc = __ovf(4294967295, "i32"));
+ 438 |                     return __deref(e).b;
+ 439 |                 }
+ 440 |             (__deref(e).a = __ovf(__deref(e).b, "i32"));
+ 441 |             (__deref(e).b = __ovf(pts[__deref(e).seg].lvl, "i32"));
+ 442 |             (__deref(e).inc = __ovf((pts[__deref(e).seg].dt ? __ovf(Math.trunc((4294967295) / (pts[__deref(e).seg].dt)), "i32") : 4294967295), "i32"));
+ 443 |         }
+ 444 |     (__deref(e).acc = __ovf(na, "i32"));
+ 445 |     return lvl;
+ 446 | }
+ 447 | 
+ 448 | function calc_amps(fm, amps, f0_hz, type) {
+ 449 |     const NFMT = __ovf(3, "i32");
+ 450 |     const tmp = new Uint32Array(32);
+ 451 |     let sum = __ovf(0, "u32");
+ 452 |     if ((f0_hz < 50))
+ 453 |         (f0_hz = __ovf(50, "i32"));
+ 454 |     const bw2 = new Uint32Array(NFMT);
+ 455 |     const num = new Uint32Array(NFMT);
+ 456 |     for (let j = __ovf(0, "i32"); (j < NFMT); (j = __ovf((j) + 1, "i32"), __ovf((j) - 1, "i32")))
+ 457 |         {
+ 458 |             let bw = __ovf(__ovf(0, "u32"), "u32");
+ 459 |             (bw2[j] = __ovf(__ovf(Math.imul(bw, bw), "i32"), "i32"));
+ 460 |             (num[j] = __ovf(__ovf(((__ovf(Math.imul(__ovf(0, "u32"), bw2[j]), "i32")) << (14)), "i32"), "i32"));
+ 461 |         }
+ 462 |     let f = __ovf(0, "i32");
+ 463 |     for (let k = __ovf(1, "i32"); (k <= 32); (k = __ovf((k) + 1, "i32"), __ovf((k) - 1, "i32")))
+ 464 |         {
+ 465 |             (f = __ovf(((f) + (f0_hz)), "i32"));
+ 466 |             let s = __ovf(0, "u32");
+ 467 |             for (let j = __ovf(0, "i32"); (j < NFMT); (j = __ovf((j) + 1, "i32"), __ovf((j) - 1, "i32")))
+ 468 |                 {
+ 469 |                     let d = __ovf(__ovf(((f) - (fm[j].f)), "i32"), "i32");
+ 470 |                     (s = __ovf(((s) + (__ovf(Math.trunc((num[j]) / (__ovf(((bw2[j]) + (__ovf(0, "u32"))), "i32"))), "i32"))), "i32"));
+ 471 |                 }
+ 472 |             (s = __ovf(__ovf(Math.trunc((__ovf(Math.imul(s, 2), "i32")) / (__ovf(0, "u32"))), "i32"), "i32"));
+ 473 |             if ((f > 4800))
+ 474 |                 {
+ 475 |                     (s = __ovf(__ovf(Math.trunc((__ovf(Math.imul(s, 4800), "i32")) / (__ovf(0, "u32"))), "i32"), "i32"));
+ 476 |                     (s = __ovf(((s) >> (1)), "i32"));
+ 477 |                 }
+ 478 |             (tmp[__ovf(((k) - (1)), "i32")] = __ovf(s, "i32"));
+ 479 |             (sum = __ovf(((sum) + (s)), "i32"));
+ 480 |         }
+ 481 |     if ((sum == 0))
+ 482 |         (sum = __ovf(1, "i32"));
+ 483 |     let sum_scaled = __ovf(__ovf(((sum) >>> (8)), "u32"), "u32");
+ 484 |     if ((sum_scaled == 0))
+ 485 |         (sum_scaled = __ovf(1, "i32"));
+ 486 |     let max_amp = __ovf(0, "u32");
+ 487 |     for (let k = __ovf(0, "i32"); (k < 32); (k = __ovf((k) + 1, "i32"), __ovf((k) - 1, "i32")))
+ 488 |         {
+ 489 |             let val = __ovf(__ovf(Math.trunc((__ovf(Math.imul(__ovf(((tmp[k]) >>> (8)), "u32"), 20000), "u32")) / (sum_scaled)), "u32"), "u32");
+ 490 |             if ((val > 32767))
+ 491 |                 (val = __ovf(32767, "i32"));
+ 492 |             (amps[k] = __ovf(__ovf(0, "i16"), "i32"));
+ 493 |             if ((val > max_amp))
+ 494 |                 (max_amp = __ovf(val, "i32"));
+ 495 |         }
+ 496 |     if ((type == 0))
+ 497 |         {
+ 498 |             let f0_target = __ovf(__ovf(0, "i16"), "i16");
+ 499 |             let f1_target = __ovf(__ovf(0, "i16"), "i16");
+ 500 |             if ((amps[0] < f0_target))
+ 501 |                 (amps[0] = __ovf(f0_target, "i32"));
+ 502 |             if ((amps[1] < f1_target))
+ 503 |                 (amps[1] = __ovf(f1_target, "i32"));
+ 504 |         }
+ 505 | }
+ 506 | 
+ 507 | function phones_init() {
+ 508 |     const N_ITEMS = __ovf(__ovf(((NPH) + (0)), "i32"), "i32");
+ 509 |     const d = __initStructArray("phone_t", N_ITEMS, [__compoundLit("phone_t", [0, 1, 250, 0, FM_A]), __compoundLit("phone_t", [0, 1, 250, 0, FM_O]), __compoundLit("phone_t", [0, 1, 250, 0, FM_U]), __compoundLit("phone_t", [0, 1, 250, 0, FM_E]), __compoundLit("phone_t", [0, 1, 250, 0, FM_I]), __compoundLit("phone_t", [0, 1, 250, 0, FM_Y]), __compoundLit("phone_t", [1, 1, 150, 0, FM_M]), __compoundLit("phone_t", [1, 1, 130, 0, FM_N]), __compoundLit("phone_t", [1, 1, 130, 0, FM_L]), __compoundLit("phone_t", [1, 1, 140, 0, FM_R]), __compoundLit("phone_t", [1, 1, 80, 0, FM_J]), __compoundLit("phone_t", [2, 0, 110, FR_S, 0]), __compoundLit("phone_t", [2, 1, 100, FR_Z, FM_Y]), __compoundLit("phone_t", [2, 0, 120, FR_SH, 0]), __compoundLit("phone_t", [2, 1, 110, FR_ZH, FM_Y]), __compoundLit("phone_t", [2, 0, 130, FR_SC, 0]), __compoundLit("phone_t", [2, 0, 90, FR_F, 0]), __compoundLit("phone_t", [2, 1, 85, FR_V, FM_Y]), __compoundLit("phone_t", [2, 0, 95, FR_X, 0]), __compoundLit("phone_t", [3, 0, 80, FR_P, 0]), __compoundLit("phone_t", [3, 1, 75, FR_P, FM_Y]), __compoundLit("phone_t", [3, 0, 80, FR_T, 0]), __compoundLit("phone_t", [3, 1, 75, FR_T, FM_Y]), __compoundLit("phone_t", [3, 0, 85, FR_K, 0]), __compoundLit("phone_t", [3, 1, 80, FR_K, FM_Y]), __compoundLit("phone_t", [4, 0, 120, FR_S, 0]), __compoundLit("phone_t", [4, 0, 120, FR_SC, 0]), __compoundLit("phone_t", [5, 0, 200, 0, 0])]);
+ 510 |     memcpy(PH, d, __sizeof(d));
+ 511 | }
+ 512 | 
+ 513 | function emit_raw(id, soft, stress, dur_ms) {
+ 514 |     if ((nseq >= 512))
+ 515 |         return;
+ 516 |     (seq[nseq].id = __ovf(id, "i32"));
+ 517 |     (seq[nseq].soft = __ovf(soft, "i32"));
+ 518 |     (seq[nseq].stress = __ovf(stress, "i32"));
+ 519 |     (seq[nseq].smooth = __ovf(g_smooth, "i32"));
+ 520 |     (seq[nseq].f0 = __ovf(g_f0, "i32"));
+ 521 |     (seq[nseq].gain = __ovf(g_gain, "i32"));
+ 522 |     (seq[nseq].dur_ms = __ovf(dur_ms, "i32"));
+ 523 |     (nseq = __ovf((nseq) + 1, "i32"), __ovf((nseq) - 1, "i32"));
+ 524 | }
+ 525 | 
+ 526 | function emit(id, soft, stress) {
+ 527 |     emit_raw(id, soft, stress, 0);
+ 528 | }
+ 529 | 
+ 530 | function emit_pau(dur_ms) {
+ 531 |     emit_raw(PAU, 0, 0, dur_ms);
+ 532 | }
+ 533 | 
+ 534 | function letter(cp) {
+ 535 |     if (((cp >= 1040) && (cp <= 1071)))
+ 536 |         return __ovf(((cp) - (1040)), "u32");
+ 537 |     if (((cp >= 1072) && (cp <= 1103)))
+ 538 |         return __ovf(((cp) - (1072)), "u32");
+ 539 |     if (((cp == 1025) || (cp == 1105)))
+ 540 |         return 32;
+ 541 |     return __ovf(-(1), "i32");
+ 542 | }
+ 543 | 
+ 544 | function is_vowel_l(l) {
+ 545 |     return ((((((((((l == 0) || (l == 5)) || (l == 32)) || (l == 8)) || (l == 14)) || (l == 19)) || (l == 27)) || (l == 29)) || (l == 30)) || (l == 31));
+ 546 | }
+ 547 | 
+ 548 | function jot_l(l) {
+ 549 |     return ((((l == 5) || (l == 32)) || (l == 30)) || (l == 31));
+ 550 | }
+ 551 | 
+ 552 | function soft_vowel_l(l) {
+ 553 |     return (((((l == 5) || (l == 32)) || (l == 8)) || (l == 30)) || (l == 31));
+ 554 | }
+ 555 | 
+ 556 | function always_hard(l) {
+ 557 |     return (((l == 6) || (l == 24)) || (l == 22));
+ 558 | }
+ 559 | 
+ 560 | function always_soft(l) {
+ 561 |     return (((l == 25) || (l == 23)) || (l == 9));
+ 562 | }
+ 563 | 
+ 564 | function cons_id(l) {
+ 565 |     switch (l) {
+ 566 |         case 1:
+ 567 |             return B;
+ 568 |         case 2:
+ 569 |             return V;
+ 570 |         case 3:
+ 571 |             return G;
+ 572 |         case 4:
+ 573 |             return D;
+ 574 |         case 6:
+ 575 |             return ZH;
+ 576 |         case 7:
+ 577 |             return Z;
+ 578 |         case 9:
+ 579 |             return J;
+ 580 |         case 10:
+ 581 |             return K;
+ 582 |         case 11:
+ 583 |             return L;
+ 584 |         case 12:
+ 585 |             return M;
+ 586 |         case 13:
+ 587 |             return N;
+ 588 |         case 15:
+ 589 |             return P;
+ 590 |         case 16:
+ 591 |             return R;
+ 592 |         case 17:
+ 593 |             return S;
+ 594 |         case 18:
+ 595 |             return T;
+ 596 |         case 20:
+ 597 |             return F;
+ 598 |         case 21:
+ 599 |             return X;
+ 600 |         case 22:
+ 601 |             return C;
+ 602 |         case 23:
+ 603 |             return CH;
+ 604 |         case 24:
+ 605 |             return SH;
+ 606 |         case 25:
+ 607 |             return SC;
+ 608 |         default:
+ 609 |             return __ovf(-(1), "i32");
+ 610 |     }
+ 611 | }
+ 612 | 
+ 613 | function vowel_id(l) {
+ 614 |     switch (l) {
+ 615 |         case 0:
+ 616 |             return A;
+ 617 |         case 14:
+ 618 |             return O;
+ 619 |         case 19:
+ 620 |             return U;
+ 621 |         case 29:
+ 622 |             return E;
+ 623 |         case 8:
+ 624 |             return I;
+ 625 |         case 27:
+ 626 |             return Y;
+ 627 |         case 5:
+ 628 |             return E;
+ 629 |         case 32:
+ 630 |             return O;
+ 631 |         case 30:
+ 632 |             return U;
+ 633 |         case 31:
+ 634 |             return A;
+ 635 |         default:
+ 636 |             return A;
+ 637 |     }
+ 638 | }
+ 639 | 
+ 640 | function transcribe(s) {
+ 641 |     const L = new Int32Array(512);
+ 642 |     let nl = __ovf(0, "i32");
+ 643 |     const stress = __fillTypedArray(new Int32Array(512), [0]);
+ 644 |     let p = 0;
+ 645 |     while (__deref(p))
+ 646 |         {
+ 647 |             let c = __ovf(__deref(p), "u8");
+ 648 |             let cp = __ovf(0, "u32");
+ 649 |             let bytes = __ovf(1, "i32");
+ 650 |             if ((c < 128))
+ 651 |                 {
+ 652 |                     (cp = __ovf(c, "i32"));
+ 653 |                 }
+ 654 |             else
+ 655 |                 if ((__ovf(((c) & (224)), "i32") == 192))
+ 656 |                     {
+ 657 |                         (cp = __ovf(__ovf(((__ovf(((__ovf(((p[0]) & (31)), "i32")) << (6)), "i32")) | (__ovf(((p[1]) & (63)), "i32"))), "i32"), "i32"));
+ 658 |                         (bytes = __ovf(2, "i32"));
+ 659 |                     }
+ 660 |                 else
+ 661 |                     if ((__ovf(((c) & (240)), "i32") == 224))
+ 662 |                         {
+ 663 |                             (cp = __ovf(__ovf(((__ovf(((__ovf(((__ovf(((p[0]) & (15)), "i32")) << (12)), "i32")) | (__ovf(((__ovf(((p[1]) & (63)), "i32")) << (6)), "i32"))), "i32")) | (__ovf(((p[2]) & (63)), "i32"))), "i32"), "i32"));
+ 664 |                             (bytes = __ovf(3, "i32"));
+ 665 |                         }
+ 666 |             if ((cp == 126))
+ 667 |                 {
+ 668 |                     (p = __ovf(((p) + (bytes)), "i32"));
+ 669 |                     if (!(__deref(p)))
+ 670 |                         break;
+ 671 |                     let cc = __ovf(__deref(p), "u8");
+ 672 |                     if (((cc >= 65) && (cc <= 87)))
+ 673 |                         {
+ 674 |                             (g_f0 = __ovf(__ovf(((100) + (__ovf(Math.imul(__ovf(((cc) - (65)), "i32"), 10), "i32"))), "i32"), "i32"));
+ 675 |                             (g_smooth = __ovf(0, "i32"));
+ 676 |                         }
+ 677 |                     else
+ 678 |                         if (((cc >= 97) && (cc <= 119)))
+ 679 |                             {
+ 680 |                                 (g_f0 = __ovf(__ovf(((100) + (__ovf(Math.imul(__ovf(((cc) - (97)), "i32"), 10), "i32"))), "i32"), "i32"));
+ 681 |                                 (g_smooth = __ovf(1, "i32"));
+ 682 |                             }
+ 683 |                         else
+ 684 |                             if (((cc >= 48) && (cc <= 57)))
+ 685 |                                 {
+ 686 |                                     (g_gain = __ovf(__ovf(((10) + (__ovf(Math.imul(__ovf(((cc) - (48)), "i32"), 10), "i32"))), "i32"), "i32"));
+ 687 |                                 }
+ 688 |                     (p = __ovf((p) + 1, "i32"), __ovf((p) - 1, "i32"));
+ 689 |                     continue;
+ 690 |                 }
+ 691 |             let l = __ovf(letter(cp), "i32");
+ 692 |             if ((l >= 0))
+ 693 |                 {
+ 694 |                     if ((nl < 512))
+ 695 |                         (L[(nl = __ovf((nl) + 1, "i32"), __ovf((nl) - 1, "i32"))] = __ovf(l, "i32"));
+ 696 |                 }
+ 697 |             else
+ 698 |                 if ((cp == 39))
+ 699 |                     {
+ 700 |                         for (let i = __ovf(__ovf(((nl) - (1)), "i32"), "i32"); (i >= 0); (i = __ovf((i) - 1, "i32"), __ovf((i) + 1, "i32")))
+ 701 |                             {
+ 702 |                                 if ((L[i] < 0))
+ 703 |                                     break;
+ 704 |                                 if (is_vowel_l(L[i]))
+ 705 |                                     {
+ 706 |                                         (stress[i] = __ovf(1, "i32"));
+ 707 |                                         break;
+ 708 |                                     }
+ 709 |                             }
+ 710 |                     }
+ 711 |                 else
+ 712 |                     if ((((cp == 46) || (cp == 33)) || (cp == 63)))
+ 713 |                         {
+ 714 |                             if ((nl < 512))
+ 715 |                                 (L[(nl = __ovf((nl) + 1, "i32"), __ovf((nl) - 1, "i32"))] = __ovf(__ovf(-(3), "i32"), "i32"));
+ 716 |                         }
+ 717 |                     else
+ 718 |                         if ((((cp == 44) || (cp == 59)) || (cp == 58)))
+ 719 |                             {
+ 720 |                                 if ((nl < 512))
+ 721 |                                     (L[(nl = __ovf((nl) + 1, "i32"), __ovf((nl) - 1, "i32"))] = __ovf(__ovf(-(4), "i32"), "i32"));
+ 722 |                             }
+ 723 |                         else
+ 724 |                             if (((((cp == 32) || (cp == 10)) || (cp == 9)) || (cp == 45)))
+ 725 |                                 {
+ 726 |                                     if ((nl < 512))
+ 727 |                                         (L[(nl = __ovf((nl) + 1, "i32"), __ovf((nl) - 1, "i32"))] = __ovf(__ovf(-(2), "i32"), "i32"));
+ 728 |                                 }
+ 729 |             (p = __ovf(((p) + (bytes)), "i32"));
+ 730 |         }
+ 731 |     let ws = __ovf(0, "i32");
+ 732 |     let hs = __ovf(0, "i32");
+ 733 |     for (let i = __ovf(0, "i32"); (i <= nl); (i = __ovf((i) + 1, "i32"), __ovf((i) - 1, "i32")))
+ 734 |         {
+ 735 |             let delim = __ovf(((i == nl) || (L[i] < 0)), "i32");
+ 736 |             if (delim)
+ 737 |                 {
+ 738 |                     if (!(hs))
+ 739 |                         for (let j = __ovf(ws, "i32"); (j < i); (j = __ovf((j) + 1, "i32"), __ovf((j) - 1, "i32")))
+ 740 |                             if (((L[j] >= 0) && is_vowel_l(L[j])))
+ 741 |                                 {
+ 742 |                                     (stress[j] = __ovf(1, "i32"));
+ 743 |                                     break;
+ 744 |                                 }
+ 745 |                     (ws = __ovf(__ovf(((i) + (1)), "i32"), "i32"));
+ 746 |                     (hs = __ovf(0, "i32"));
+ 747 |                 }
+ 748 |             else
+ 749 |                 if (stress[i])
+ 750 |                     (hs = __ovf(1, "i32"));
+ 751 |         }
+ 752 |     let prev_cons = __ovf(__ovf(-(1), "i32"), "i32");
+ 753 |     let word_start = __ovf(1, "i32");
+ 754 |     let prev_vowel = __ovf(0, "i32");
+ 755 |     for (let i = __ovf(0, "i32"); (i < nl); (i = __ovf((i) + 1, "i32"), __ovf((i) - 1, "i32")))
+ 756 |         {
+ 757 |             let l = __ovf(L[i], "i32");
+ 758 |             if ((l == __ovf(-(2), "i32")))
+ 759 |                 {
+ 760 |                     if ((nseq && (seq[__ovf(((nseq) - (1)), "i32")].id != PAU)))
+ 761 |                         emit_pau(40);
+ 762 |                     (word_start = __ovf(1, "i32"));
+ 763 |                     (prev_vowel = __ovf(0, "i32"));
+ 764 |                     (prev_cons = __ovf(__ovf(-(1), "i32"), "i32"));
+ 765 |                     continue;
+ 766 |                 }
+ 767 |             if ((l == __ovf(-(4), "i32")))
+ 768 |                 {
+ 769 |                     emit_pau(160);
+ 770 |                     (word_start = __ovf(1, "i32"));
+ 771 |                     (prev_vowel = __ovf(0, "i32"));
+ 772 |                     (prev_cons = __ovf(__ovf(-(1), "i32"), "i32"));
+ 773 |                     continue;
+ 774 |                 }
+ 775 |             if ((l == __ovf(-(3), "i32")))
+ 776 |                 {
+ 777 |                     emit_pau(180);
+ 778 |                     (word_start = __ovf(1, "i32"));
+ 779 |                     (prev_vowel = __ovf(0, "i32"));
+ 780 |                     (prev_cons = __ovf(__ovf(-(1), "i32"), "i32"));
+ 781 |                     continue;
+ 782 |                 }
+ 783 |             if ((l == 28))
+ 784 |                 {
+ 785 |                     if ((prev_cons >= 0))
+ 786 |                         (seq[prev_cons].soft = __ovf(1, "i32"));
+ 787 |                     (word_start = __ovf(0, "i32"));
+ 788 |                     continue;
+ 789 |                 }
+ 790 |             if ((l == 26))
+ 791 |                 {
+ 792 |                     (word_start = __ovf(0, "i32"));
+ 793 |                     (prev_vowel = __ovf(0, "i32"));
+ 794 |                     continue;
+ 795 |                 }
+ 796 |             if (is_vowel_l(l))
+ 797 |                 {
+ 798 |                     let vid = __ovf(vowel_id(l), "i32");
+ 799 |                     if ((jot_l(l) && (word_start || prev_vowel)))
+ 800 |                         emit(J, 0, 0);
+ 801 |                     if ((!(stress[i]) && (l == 14)))
+ 802 |                         (vid = __ovf(A, "i32"));
+ 803 |                     emit(vid, 0, stress[i]);
+ 804 |                     (prev_vowel = __ovf(1, "i32"));
+ 805 |                     (prev_cons = __ovf(__ovf(-(1), "i32"), "i32"));
+ 806 |                     (word_start = __ovf(0, "i32"));
+ 807 |                     continue;
+ 808 |                 }
+ 809 |             let cid = __ovf(cons_id(l), "i32");
+ 810 |             if ((cid < 0))
+ 811 |                 {
+ 812 |                     (word_start = __ovf(0, "i32"));
+ 813 |                     continue;
+ 814 |                 }
+ 815 |             let soft = __ovf((always_soft(l) ? 1 : 0), "i32");
+ 816 |             if (!(always_hard(l)))
+ 817 |                 {
+ 818 |                     let nx = __ovf(((__ovf(((i) + (1)), "i32") < nl) ? L[__ovf(((i) + (1)), "i32")] : __ovf(-(2), "i32")), "i32");
+ 819 |                     if (((nx == 26) || soft_vowel_l(nx)))
+ 820 |                         (soft = __ovf(1, "i32"));
+ 821 |                 }
+ 822 |             emit(cid, soft, 0);
+ 823 |             (prev_cons = __ovf(__ovf(((nseq) - (1)), "i32"), "i32"));
+ 824 |             (prev_vowel = __ovf(0, "i32"));
+ 825 |             (word_start = __ovf(0, "i32"));
+ 826 |         }
+ 827 | }
+ 828 | 
+ 829 | function out_sample(y) {
+ 830 |     (obuf[(olen = __ovf((olen) + 1, "i32"), __ovf((olen) - 1, "i32"))] = __ovf(y, "i32"));
+ 831 |     (total_out = __ovf((total_out) + 1, "i32"), __ovf((total_out) - 1, "i32"));
+ 832 |     if ((olen == 1024))
+ 833 |         {
+ 834 |             fwrite(obuf, 2, olen, outf);
+ 835 |             (olen = __ovf(0, "i32"));
+ 836 |         }
+ 837 | }
+ 838 | 
+ 839 | function out_flush() {
+ 840 |     if (olen)
+ 841 |         {
+ 842 |             fwrite(obuf, 2, olen, outf);
+ 843 |             (olen = __ovf(0, "i32"));
+ 844 |         }
+ 845 | }
+ 846 | 
+ 847 | function render_phone(q, prev, next) {
+ 848 |     const NPTS = __ovf(3, "i32");
+ 849 |     const NFMT = __ovf(3, "i32");
+ 850 |     let p = PH[__deref(q).id];
+ 851 |     let p_prev = (prev ? PH[__deref(prev).id] : 0);
+ 852 |     let p_next = (next ? PH[__deref(next).id] : 0);
+ 853 |     let tgt_q16 = __ovf(__ovf(((__ovf(0, "i32")) << (16)), "i32"), "i32");
+ 854 |     if (!(__deref(q).smooth))
+ 855 |         (cur_f0_q16 = __ovf(tgt_q16, "i32"));
+ 856 |     let dur = __ovf((__deref(q).dur_ms ? __ovf(0, "i32") : __ovf(0, "i32")), "i32");
+ 857 |     if ((__deref(p).type == 0))
+ 858 |         {
+ 859 |             if (__deref(q).stress)
+ 860 |                 (dur = __ovf(__ovf(Math.trunc((__ovf(Math.imul(dur, 125), "i32")) / (100)), "i32"), "i32"));
+ 861 |             else
+ 862 |                 (dur = __ovf(__ovf(Math.trunc((__ovf(Math.imul(dur, 85), "i32")) / (100)), "i32"), "i32"));
+ 863 |         }
+ 864 |     if ((dur < 24))
+ 865 |         (dur = __ovf(24, "i32"));
+ 866 |     let sustain_lvl = __ovf(32767, "i16");
+ 867 |     if ((__deref(q).id == PAU))
+ 868 |         {
+ 869 |             (sustain_lvl = __ovf(0, "i32"));
+ 870 |         }
+ 871 |     else
+ 872 |         if (((__deref(p).type == 0) && !(__deref(q).stress)))
+ 873 |             {
+ 874 |                 (sustain_lvl = __ovf(22000, "i32"));
+ 875 |             }
+ 876 |         else
+ 877 |             if ((__deref(p).type == 1))
+ 878 |                 {
+ 879 |                     (sustain_lvl = __ovf(((__deref(q).id == R) ? 21000 : 18000), "i32"));
+ 880 |                 }
+ 881 |             else
+ 882 |                 if (((__deref(p).type == 2) && __deref(p).voice))
+ 883 |                     {
+ 884 |                         (sustain_lvl = __ovf(16000, "i32"));
+ 885 |                     }
+ 886 |     let atk = __ovf(__ovf(Math.trunc((dur) / (4)), "i32"), "i32");
+ 887 |     let rel = __ovf(__ovf(Math.trunc((dur) / (4)), "i32"), "i32");
+ 888 |     if ((atk > 200))
+ 889 |         (atk = __ovf(200, "i32"));
+ 890 |     if ((rel > 240))
+ 891 |         (rel = __ovf(240, "i32"));
+ 892 |     if ((atk < 16))
+ 893 |         (atk = __ovf(16, "i32"));
+ 894 |     if ((rel < 16))
+ 895 |         (rel = __ovf(16, "i32"));
+ 896 |     if ((__ovf(((atk) + (rel)), "i32") > __ovf(((dur) - (4)), "i32")))
+ 897 |         {
+ 898 |             (atk = __ovf(__ovf(Math.trunc((dur) / (3)), "i32"), "i32"));
+ 899 |             (rel = __ovf(__ovf(Math.trunc((dur) / (3)), "i32"), "i32"));
+ 900 |         }
+ 901 |     if ((((__deref(p).type == 0) && p_prev) && (__deref(p_prev).type == 3)))
+ 902 |         {
+ 903 |             (atk = __ovf(32, "i32"));
+ 904 |         }
+ 905 |     let start_lvl = __ovf(0, "i16");
+ 906 |     if (((__deref(p).voice && p_prev) && __deref(p_prev).voice))
+ 907 |         {
+ 908 |             if (((__deref(p).type == 0) && (__deref(p_prev).type == 0)))
+ 909 |                 (start_lvl = __ovf(20000, "i32"));
+ 910 |             else
+ 911 |                 if (((__deref(p).type == 1) || (__deref(p_prev).type == 1)))
+ 912 |                     (start_lvl = __ovf(14000, "i32"));
+ 913 |                 else
+ 914 |                     (start_lvl = __ovf(4000, "i32"));
+ 915 |         }
+ 916 |     let end_lvl = __ovf(0, "i16");
+ 917 |     if (((__deref(p).voice && p_next) && __deref(p_next).voice))
+ 918 |         {
+ 919 |             if (((__deref(p).type == 0) && (__deref(p_next).type == 0)))
+ 920 |                 (end_lvl = __ovf(20000, "i32"));
+ 921 |             else
+ 922 |                 if (((__deref(p).type == 1) || (__deref(p_next).type == 1)))
+ 923 |                     (end_lvl = __ovf(14000, "i32"));
+ 924 |                 else
+ 925 |                     (end_lvl = __ovf(4000, "i32"));
+ 926 |         }
+ 927 |     const mpts = __initStructArray("ept_t", NPTS, [__compoundLit("ept_t", [__ovf(0, "u16"), sustain_lvl]), __compoundLit("ept_t", [__ovf(0, "u16"), sustain_lvl]), __compoundLit("ept_t", [__ovf(0, "u16"), end_lvl])]);
+ 928 |     let me = __compoundLit("estate_t", []);
+ 929 |     env_build(me, mpts, NPTS);
+ 930 |     (me.a = __ovf(start_lvl, "i32"));
+ 931 |     const npts = __initStructArray("ept_t", NPTS, []);
+ 932 |     let hold_samples = __ovf(0, "i32");
+ 933 |     if ((__deref(p).type == 3))
+ 934 |         {
+ 935 |             (hold_samples = __ovf(__ovf(Math.trunc((__ovf(Math.imul(dur, 55), "i32")) / (100)), "i32"), "i32"));
+ 936 |             let burst = __ovf(__ovf(((dur) - (hold_samples)), "i32"), "i32");
+ 937 |             let b_atk = __ovf(((burst > 64) ? 32 : __ovf(((__ovf(Math.trunc((burst) / (3)), "i32")) + (1)), "i32")), "i32");
+ 938 |             (npts[0] = __ovf(__compoundLit("undefined", [__ovf(0, "u16"), 0]), "i32"));
+ 939 |             (npts[1] = __ovf(__compoundLit("undefined", [__ovf(0, "u16"), 32767]), "i32"));
+ 940 |             (npts[2] = __ovf(__compoundLit("undefined", [__ovf(0, "u16"), 0]), "i32"));
+ 941 |         }
+ 942 |     else
+ 943 |         if ((__deref(p).type == 4))
+ 944 |             {
+ 945 |                 (hold_samples = __ovf(__ovf(Math.trunc((__ovf(Math.imul(dur, 35), "i32")) / (100)), "i32"), "i32"));
+ 946 |                 let rest = __ovf(__ovf(((dur) - (hold_samples)), "i32"), "i32");
+ 947 |                 (npts[0] = __ovf(__compoundLit("undefined", [__ovf(0, "u16"), 0]), "i32"));
+ 948 |                 (npts[1] = __ovf(__compoundLit("undefined", [__ovf(0, "u16"), 32767]), "i32"));
+ 949 |                 (npts[2] = __ovf(__compoundLit("undefined", [__ovf(0, "u16"), 0]), "i32"));
+ 950 |             }
+ 951 |         else
+ 952 |             {
+ 953 |                 let natk = __ovf(((dur > 160) ? 80 : __ovf(Math.trunc((dur) / (3)), "i32")), "i32");
+ 954 |                 let nrel = __ovf(((dur > 120) ? 60 : __ovf(Math.trunc((dur) / (3)), "i32")), "i32");
+ 955 |                 if ((__ovf(((natk) + (nrel)), "i32") > dur))
+ 956 |                     {
+ 957 |                         (natk = __ovf(__ovf(Math.trunc((dur) / (3)), "i32"), "i32"));
+ 958 |                         (nrel = __ovf(__ovf(Math.trunc((dur) / (3)), "i32"), "i32"));
+ 959 |                     }
+ 960 |                 (npts[0] = __ovf(__compoundLit("undefined", [__ovf(0, "u16"), 32767]), "i32"));
+ 961 |                 (npts[1] = __ovf(__compoundLit("undefined", [__ovf(0, "u16"), 32767]), "i32"));
+ 962 |                 (npts[2] = __ovf(__compoundLit("undefined", [__ovf(0, "u16"), 0]), "i32"));
+ 963 |             }
+ 964 |     let ne = __compoundLit("estate_t", []);
+ 965 |     env_build(ne, npts, NPTS);
+ 966 |     const current_amps = new Int16Array(32);
+ 967 |     memset(current_amps, 0, __sizeof(current_amps));
+ 968 |     let gain_q15 = __ovf(__ovf(Math.trunc((__ovf(Math.imul(__ovf(0, "i32"), 32768), "i32")) / (100)), "i32"), "i32");
+ 969 |     let rel_start = __ovf(__ovf(((dur) - (rel)), "i32"), "i32");
+ 970 |     let trill_ph = __ovf(0, "u16");
+ 971 |     const fm_own = __initStructArray("fmt_t", NFMT, []);
+ 972 |     if (__deref(p).fm)
+ 973 |         {
+ 974 |             (fm_own[0] = __ovf(__deref(p).fm[0], "i32"));
+ 975 |             (fm_own[1] = __ovf(__deref(p).fm[1], "i32"));
+ 976 |             (fm_own[2] = __ovf(__deref(p).fm[2], "i32"));
+ 977 |             if ((__deref(q).soft && (__deref(p).type >= 1)))
+ 978 |                 {
+ 979 |                     (fm_own[0].f = __ovf(320, "i32"));
+ 980 |                     (fm_own[1].f = __ovf(2150, "i32"));
+ 981 |                 }
+ 982 |         }
+ 983 |     for (let s = __ovf(0, "i32"); (s < dur); (s = __ovf((s) + 1, "i32"), __ovf((s) - 1, "i32")))
+ 984 |         {
+ 985 |             let pitch_mod = __ovf(0, "i32");
+ 986 |             if ((__deref(p).type == 0))
+ 987 |                 {
+ 988 |                     if (__deref(q).stress)
+ 989 |                         {
+ 990 |                             (pitch_mod = __ovf(((s < __ovf(Math.trunc((dur) / (2)), "i32")) ? __ovf(((__ovf(Math.trunc((__ovf(Math.imul(4, s), "i32")) / (__ovf(((__ovf(Math.trunc((dur) / (2)), "i32")) + (1)), "i32"))), "i32")) << (16)), "i32") : __ovf(((__ovf(Math.trunc((__ovf(Math.imul(4, __ovf(((dur) - (s)), "i32")), "i32")) / (__ovf(((__ovf(Math.trunc((dur) / (2)), "i32")) + (1)), "i32"))), "i32")) << (16)), "i32")), "i32"));
+ 991 |                         }
+ 992 |                     else
+ 993 |                         {
+ 994 |                             (pitch_mod = __ovf(__ovf(-(__ovf(((__ovf(Math.trunc((__ovf(Math.imul(4, s), "i32")) / (dur)), "i32")) << (16)), "i32")), "i32"), "i32"));
+ 995 |                         }
+ 996 |                 }
+ 997 |             if (__deref(q).smooth)
+ 998 |                 (cur_f0_q16 = __ovf(((cur_f0_q16) + (__ovf(((__ovf(((tgt_q16) - (cur_f0_q16)), "i32")) >> (13)), "i32"))), "i32"));
+ 999 |             let f0_q16 = __ovf(__ovf(((cur_f0_q16) + (pitch_mod)), "i32"), "i32");
+1000 |             let f0_hz = __ovf(__ovf(((f0_q16) >> (16)), "i32"), "i32");
+1001 |             if ((f0_hz < 50))
+1002 |                 {
+1003 |                     (f0_hz = __ovf(50, "i32"));
+1004 |                     (f0_q16 = __ovf(__ovf(((50) << (16)), "i32"), "i32"));
+1005 |                 }
+1006 |             if ((f0_hz > 500))
+1007 |                 {
+1008 |                     (f0_hz = __ovf(500, "i32"));
+1009 |                     (f0_q16 = __ovf(__ovf(((500) << (16)), "i32"), "i32"));
+1010 |                 }
+1011 |             let inc0 = __ovf(__ovf(((__ovf(Math.imul(__ovf(0, "u32"), __ovf(Math.trunc((4294967295) / (16000)), "i32")), "u32")) + (__ovf(((__ovf(Math.imul(__ovf(0, "u32"), __ovf(Math.trunc((4294967295) / (16000)), "i32")), "u32")) >>> (16)), "u32"))), "u32"), "u32");
+1012 |             let mg = __ovf(env_tick(me), "i32");
+1013 |             let ng = __ovf(env_tick(ne), "i32");
+1014 |             let mix = __ovf(0, "i32");
+1015 |             if (((__deref(p).type == 3) || (__deref(p).type == 4)))
+1016 |                 {
+1017 |                     (mg = __ovf(32767, "i32"));
+1018 |                 }
+1019 |             if (((__ovf(((s) & (63)), "i32") == 0) && __deref(p).fm))
+1020 |                 {
+1021 |                     let fm_target = fm_own;
+1022 |                     let blend = __ovf(32768, "i32");
+1023 |                     if ((((s < atk) && p_prev) && __deref(p_prev).fm))
+1024 |                         {
+1025 |                             (fm_target = __ovf(__deref(p_prev).fm, "i32"));
+1026 |                             (blend = __ovf(__ovf(Math.trunc((__ovf(Math.imul(__ovf(0, "i32"), 32768), "i32")) / (atk)), "i32"), "i32"));
+1027 |                         }
+1028 |                     else
+1029 |                         if (((((s > rel_start) && (rel > 0)) && p_next) && __deref(p_next).fm))
+1030 |                             {
+1031 |                                 (fm_target = __ovf(__deref(p_next).fm, "i32"));
+1032 |                                 (blend = __ovf(__ovf(Math.trunc((__ovf(Math.imul(__ovf(0, "i32"), 32768), "i32")) / (rel)), "i32"), "i32"));
+1033 |                             }
+1034 |                     if ((blend < 32768))
+1035 |                         {
+1036 |                             const fm_cur = __initStructArray("fmt_t", NFMT, []);
+1037 |                             for (let j = __ovf(0, "i32"); (j < NFMT); (j = __ovf((j) + 1, "i32"), __ovf((j) - 1, "i32")))
+1038 |                                 {
+1039 |                                     (fm_cur[j].f = __ovf(__ovf(((fm_target[j].f) + (__ovf(((__ovf(Math.imul(__ovf(((__ovf(0, "i32")) - (fm_target[j].f)), "i32"), blend), "i32")) >> (15)), "i32"))), "i32"), "i32"));
+1040 |                                     (fm_cur[j].bw = __ovf(__ovf(((fm_target[j].bw) + (__ovf(((__ovf(Math.imul(__ovf(((__ovf(0, "i32")) - (fm_target[j].bw)), "i32"), blend), "i32")) >> (15)), "i32"))), "i32"), "i32"));
+1041 |                                     (fm_cur[j].g = __ovf(__ovf(((fm_target[j].g) + (__ovf(((__ovf(Math.imul(__ovf(((__ovf(0, "i32")) - (fm_target[j].g)), "i32"), blend), "i32")) >> (15)), "i32"))), "i32"), "i32"));
+1042 |                                 }
+1043 |                             calc_amps(fm_cur, current_amps, f0_hz, __deref(p).type);
+1044 |                         }
+1045 |                     else
+1046 |                         {
+1047 |                             calc_amps(fm_own, current_amps, f0_hz, __deref(p).type);
+1048 |                         }
+1049 |                 }
+1050 |             if (__deref(p).fm)
+1051 |                 {
+1052 |                     let ph_tbl = ((__deref(q).id <= Y) ? __arrGet(VOWEL_PHASE_INIT, [__deref(q).id]) : __arrGet(VOWEL_PHASE_INIT, [0]));
+1053 |                     (phase[0] = __ovf(((phase[0]) + (inc0)), "i32"));
+1054 |                     let base_ph16 = __ovf(__ovf(0, "u16"), "u16");
+1055 |                     let cur_mult_ph = __ovf(0, "u16");
+1056 |                     for (let i = __ovf(0, "i32"); (i < 26); (i = __ovf((i) + 1, "i32"), __ovf((i) - 1, "i32")))
+1057 |                         {
+1058 |                             (cur_mult_ph = __ovf(((cur_mult_ph) + (base_ph16)), "i32"));
+1059 |                             if ((current_amps[i] == 0))
+1060 |                                 continue;
+1061 |                             let final_ph = __ovf(__ovf(((cur_mult_ph) + (ph_tbl[i])), "i32"), "u16");
+1062 |                             let sn = __ovf(sin_q15(__ovf(0, "i16")), "i32");
+1063 |                             (mix = __ovf(((mix) + (__ovf(((__ovf(Math.imul(sn, current_amps[i]), "i32")) >> (15)), "i32"))), "i32"));
+1064 |                         }
+1065 |                     let cur_inc = __ovf(__ovf(Math.imul(inc0, 26), "u32"), "u32");
+1066 |                     for (let i = __ovf(26, "i32"); (i < 32); (i = __ovf((i) + 1, "i32"), __ovf((i) - 1, "i32")))
+1067 |                         {
+1068 |                             (cur_inc = __ovf(((cur_inc) + (inc0)), "i32"));
+1069 |                             if ((cur_inc >= 2147483648))
+1070 |                                 break;
+1071 |                             (phase[i] = __ovf(((phase[i]) + (cur_inc)), "i32"));
+1072 |                             if ((current_amps[i] != 0))
+1073 |                                 {
+1074 |                                     let sn = __ovf(sin_q15(__ovf(0, "i16")), "i32");
+1075 |                                     (mix = __ovf(((mix) + (__ovf(((__ovf(Math.imul(sn, current_amps[i]), "i32")) >> (15)), "i32"))), "i32"));
+1076 |                                 }
+1077 |                         }
+1078 |                     if (((__deref(p).type == 3) && (s < hold_samples)))
+1079 |                         {
+1080 |                             (mix = __ovf(((mix) >> (5)), "i32"));
+1081 |                         }
+1082 |                     if ((__deref(q).id == R))
+1083 |                         {
+1084 |                             (trill_ph = __ovf(((trill_ph) + (123)), "i32"));
+1085 |                             let tr_sin = __ovf(sin_q15(__ovf(0, "i16")), "i32");
+1086 |                             let trill_env = __ovf(__ovf(((26000) + (__ovf(((__ovf(Math.imul(tr_sin, 6000), "i32")) >> (15)), "i32"))), "i32"), "i32");
+1087 |                             (mix = __ovf(__ovf(((__ovf(Math.imul(mix, trill_env), "i32")) >> (15)), "i32"), "i32"));
+1088 |                         }
+1089 |                 }
+1090 |             let nz = __ovf(0, "i32");
+1091 |             if (__deref(p).fric)
+1092 |                 {
+1093 |                     let n = __ovf(svf_noise(__deref(__deref(p).fric).f_q8, __deref(__deref(p).fric).q_q8, __deref(__deref(p).fric).mode), "i32");
+1094 |                     (nz = __ovf(__ovf(((__ovf(Math.imul(__ovf(((__ovf(Math.imul(n, ng), "i32")) >> (15)), "i32"), __ovf(0, "i32")), "i32")) >> (9)), "i32"), "i32"));
+1095 |                     if ((__deref(p).type == 3))
+1096 |                         {
+1097 |                             (nz = __ovf(((nz) << (2)), "i32"));
+1098 |                         }
+1099 |                 }
+1100 |             let y = __ovf(__ovf(((mix) + (nz)), "i32"), "i32");
+1101 |             (y = __ovf(__ovf(((__ovf(Math.imul(y, mg), "i32")) >> (15)), "i32"), "i32"));
+1102 |             (y = __ovf(__ovf(((__ovf(Math.imul(y, gain_q15), "i32")) >> (15)), "i32"), "i32"));
+1103 |             if ((y > 32767))
+1104 |                 (y = __ovf(32767, "i32"));
+1105 |             if ((y < __ovf(-(32768), "i32")))
+1106 |                 (y = __ovf(__ovf(-(32768), "i32"), "i32"));
+1107 |             out_sample(__ovf(0, "i16"));
+1108 |         }
+1109 | }
+1110 | 
+1111 | function main() {
+1112 |     phones_init();
+1113 |     memset(phase, 0, __sizeof(phase));
+1114 |     let text = __cstr("~H Привет! Загрузите модули проекта.");
+1115 |     transcribe(text);
+1116 |     (outf = __ovf(fopen(__cstr("out.wav"), __cstr("wb")), "i32"));
+1117 |     if (!(outf))
+1118 |         {
+1119 |             perror(__cstr("fopen"));
+1120 |             return 1;
+1121 |         }
+1122 |     let z32 = __ovf(0, "u32");
+1123 |     let sr = __ovf(16000, "u32");
+1124 |     let br = __ovf(__ovf(Math.imul(16000, 2), "i32"), "u32");
+1125 |     let fm = __ovf(16, "u32");
+1126 |     let pc = __ovf(1, "u16");
+1127 |     let ch = __ovf(1, "u16");
+1128 |     let ba = __ovf(2, "u16");
+1129 |     let bi = __ovf(16, "u16");
+1130 |     fwrite(__cstr("RIFF"), 1, 4, outf);
+1131 |     fwrite(z32, 4, 1, outf);
+1132 |     fwrite(__cstr("WAVE"), 1, 4, outf);
+1133 |     fwrite(__cstr("fmt "), 1, 4, outf);
+1134 |     fwrite(fm, 4, 1, outf);
+1135 |     fwrite(pc, 2, 1, outf);
+1136 |     fwrite(ch, 2, 1, outf);
+1137 |     fwrite(sr, 4, 1, outf);
+1138 |     fwrite(br, 4, 1, outf);
+1139 |     fwrite(ba, 2, 1, outf);
+1140 |     fwrite(bi, 2, 1, outf);
+1141 |     fwrite(__cstr("data"), 1, 4, outf);
+1142 |     fwrite(z32, 4, 1, outf);
+1143 |     for (let i = __ovf(0, "i32"); (i < nseq); (i = __ovf((i) + 1, "i32"), __ovf((i) - 1, "i32")))
+1144 |         {
+1145 |             let prev = ((i > 0) ? seq[__ovf(((i) - (1)), "i32")] : 0);
+1146 |             let next = ((__ovf(((i) + (1)), "i32") < nseq) ? seq[__ovf(((i) + (1)), "i32")] : 0);
+1147 |             render_phone(seq[i], prev, next);
+1148 |         }
+1149 |     out_flush();
+1150 |     let ds = __ovf(__ovf(Math.imul(total_out, 2), "u32"), "u32");
+1151 |     let rs = __ovf(__ovf(((36) + (ds)), "u32"), "u32");
+1152 |     fseek(outf, 4, SEEK_SET);
+1153 |     fwrite(rs, 4, 1, outf);
+1154 |     fseek(outf, 40, SEEK_SET);
+1155 |     fwrite(ds, 4, 1, outf);
+1156 |     fclose(outf);
+1157 |     printf(__cstr("фонем: %d | отсчётов: %lu | %lu мс\\n"), nseq, __ovf(0, "u32"), __ovf(0, "u32"));
+1158 |     return 0;
+1159 | }
+1160 | 
+1161 | if (typeof main === "function") main();
+1162 | 
+1163 | const __exported = {};
+1164 | for (const [fName, fObj] of Object.entries(__files)) {
+1165 |     if (/^[^\\/]+\.[a-zA-Z0-9]{1,8}$/.test(fName) && fObj && fObj.size > 0) {
+1166 |         const copy = new Uint8Array(fObj.size);
+1167 |         copy.set(fObj.buf.subarray(0, fObj.size));
+1168 |         __exported[fName] = copy.buffer;
+1169 |     }
+1170 | }
+1171 | return { exportedFiles: __exported };
+1172 | 

@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCU Speech Synth IDE</title>
+    <!-- 1. Базовое состояние, маска, препроцессор и лексер -->
+    <script src="./CompilerState.js" onerror="window.__missingCompilerState = true"></script>
+    <script src="./Masking.js" onerror="window.__missingMasking = true"></script>
+    <script src="./Preprocessor.js" onerror="window.__missingPreprocessor = true"></script>
+    <script src="./Parser.js" onerror="window.__missingParser = true"></script>
+    <script src="./ParserCore.js" onerror="window.__missingParserCore = true"></script>
+
+    <!-- 2. Правила объявлений верхнего уровня (переменные, struct/union, enum, массивы, функции) -->
+    <script src="./ParserBaseRules.js" onerror="window.__missingParserBaseRules = true"></script>
+    <script src="./ParserStructRules.js" onerror="window.__missingParserStructRules = true"></script>
+    <script src="./ParserEnumRules.js" onerror="window.__missingParserEnumRules = true"></script>
+    <script src="./ArrayRuntime.js" onerror="window.__missingArrayRuntime = true"></script>
+    <script src="./ArrayHelperRules.js" onerror="window.__missingArrayHelperRules = true"></script>
+    <script src="./ParserFunctionRules.js" onerror="window.__missingParserFunctionRules = true"></script>
+    <script src="./ParserDispatcher.js" onerror="window.__missingParserDispatcher = true"></script>
+
+    <!-- 3. AST-пайплайн выражений, семантический резолвер типов и генератор JS -->
+    <script src="./AstNodes.js" onerror="window.__missingAstNodes = true"></script>
+    <script src="./ExpressionParser.js" onerror="window.__missingExpressionParser = true"></script>
+    <script src="./TypeResolver.js" onerror="window.__missingTypeResolver = true"></script>
+    <script src="./AstJsEmitter.js" onerror="window.__missingAstJsEmitter = true"></script>
+    <script src="./JavaEmitter.js" onerror="window.__missingJavaEmitter = true"></script>
+
+    <!-- 4. Модули пользовательского интерфейса IDE и спектроанализатора -->
+    <script src="./spek.js" onerror="window.__missingSpek = true"></script>
+    <script src="./IdeEditor.js" onerror="window.__missingIdeEditor = true"></script>
+    <script src="./IdeAudio.js" onerror="window.__missingIdeAudio = true"></script>
+    <script src="./IdeRunner.js" onerror="window.__missingIdeRunner = true"></script>
+
+    <style>
+        /* Светлая тема по умолчанию (автоматически подстраивается под тему браузера) */
+        :root {
+            color-scheme: light dark;
+            --bg-app: #f6f8fa;
+            --bg-panel: #ffffff;
+            --bg-toolbar: #f0f3f6;
+            --bg-subpanel: #f8fafc;
+            --bg-tab: #dce2e8;
+            --bg-hover: #eaeef2;
+            --border: #d0d7de;
+            --border-subtle: #e2e8f0;
+            --text-main: #1f2328;
+            --text-muted: #57606a;
+            --accent: #0969da;
+            --accent-hover: #0550ae;
+            --hl-line: rgba(255, 224, 102, 0.45);
+            --hl-gutter: #fff8c5;
+
+            /* Токены подсветки Си (светлая тема) */
+            --tok-kw: #cf222e;
+            --tok-type: #0550ae;
+            --tok-usertype: #0a7b83;
+            --tok-pre: #8250df;
+            --tok-str: #0a3069;
+            --tok-com: #6e7781;
+            --tok-num: #116329;
+
+            --code-font-size: 14px;
+            --line-height: 1.5;
+        }
+
+        /* Автоматическая тёмная тема при выборе Dark Mode в настройках браузера / ОС */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-app: #0d1117;
+                --bg-panel: #161b22;
+                --bg-toolbar: #161b22;
+                --bg-subpanel: #0d1117;
+                --bg-tab: #21262d;
+                --bg-hover: #30363d;
+                --border: #30363d;
+                --border-subtle: #21262d;
+                --text-main: #e6edf3;
+                --text-muted: #8b949e;
+                --accent: #2f81f7;
+                --accent-hover: #58a6ff;
+                --hl-line: rgba(210, 153, 34, 0.25);
+                --hl-gutter: #342d18;
+
+                /* Токены подсветки Си (тёмная тема) */
+                --tok-kw: #ff7b72;
+                --tok-type: #79c0ff;
+                --tok-usertype: #56d4dd;
+                --tok-pre: #d2a8ff;
+                --tok-str: #a5d6ff;
+                --tok-com: #8b949e;
+                --tok-num: #7ee787;
+            }
+        }
+
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg-app);
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        .ide-shell {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100%;
+        }
+
+        /* Верхняя панель управления */
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            background: var(--bg-toolbar);
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            color: var(--text-main);
+            margin-right: 8px;
+            user-select: none;
+        }
+
+        .btn {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-main);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            user-select: none;
+            transition: background 0.12s, border-color 0.12s;
+        }
+        .btn:hover { background: var(--bg-hover); }
+        .btn.primary {
+            background: #1a7f37;
+            border-color: #1a7f37;
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .btn.primary:hover { background: #116329; }
+        .btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+
+        /* Выпадающее меню Сохранить */
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            min-width: 210px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+            z-index: 200;
+            overflow: hidden;
+        }
+        .dropdown-menu.open { display: block; }
+        .dropdown-item {
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 8px 12px;
+            font-size: 12px;
+            color: var(--text-main);
+            cursor: pointer;
+            display: block;
+        }
+        .dropdown-item:last-child { border-bottom: none; }
+        .dropdown-item:hover { background: var(--bg-hover); color: var(--accent); }
+
+        /* Поиск по файлам */
+        .search-box {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 2px 6px;
+            gap: 4px;
+        }
+        .search-box input {
+            border: none;
+            outline: none;
+            font-size: 12px;
+            width: 155px;
+            background: transparent;
+            color: var(--text-main);
+        }
+        .search-count {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-family: ui-monospace, Consolas, monospace;
+            min-width: 38px;
+            text-align: center;
+        }
+        .mini-btn {
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-subpanel);
+            color: var(--text-main);
+            border-radius: 3px;
+            padding: 2px 6px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .mini-btn:hover { background: var(--bg-hover); }
+
+        .topbar-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Строка вкладок подключённых файлов */
+        .file-tabs-bar {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 10px 0 10px;
+            background: var(--bg-toolbar);
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+            flex-shrink: 0;
+        }
+        .file-tab {
+            padding: 6px 12px;
+            font-size: 12px;
+            font-family: ui-monospace, Consolas, monospace;
+            background: var(--bg-tab);
+            border: 1px solid var(--border);
+            border-bottom: none;
+            border-radius: 6px 6px 0 0;
+            cursor: pointer;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            user-select: none;
+        }
+        .file-tab.active {
+            background: var(--bg-panel);
+            color: var(--accent);
+            font-weight: 600;
+            position: relative;
+            top: 1px;
+            border-bottom: 1px solid var(--bg-panel);
+        }
+        .file-tab-close {
+            font-size: 11px;
+            color: var(--text-muted);
+            border-radius: 3px;
+            padding: 0 3px;
+        }
+        .file-tab-close:hover { background: rgba(207, 34, 46, 0.2); color: #cf222e; }
+
+        /* Основная рабочая область: [Навигация] | [Редактор кода] | [Плеер + Терминал] */
+        .workspace {
+            display: flex;
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            position: relative;
+        }
+
+        .sidebar {
+            width: 240px;
+            min-width: 150px;
+            max-width: 480px;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+        .sidebar.collapsed { display: none; }
+
+        .sidebar-controls {
+            display: flex;
+            gap: 4px;
+            padding: 6px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-subpanel);
+        }
+        .sidebar-toggle {
+            flex: 1;
+            padding: 5px 6px;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: var(--bg-panel);
+            color: var(--text-main);
+            cursor: pointer;
+            text-align: center;
+        }
+        .sidebar-toggle:hover { background: var(--bg-hover); }
+
+        .symbol-list {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            padding: 4px;
+            font-family: ui-monospace, Consolas, monospace;
+            font-size: 12px;
+        }
+        .symbol-item {
+            padding: 5px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .symbol-item:hover { background: var(--bg-hover); color: var(--accent); }
+        .symbol-badge {
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            background: var(--bg-subpanel);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        /* Разделители для изменения ширины панелей мышью */
+        .resizer {
+            width: 5px;
+            cursor: col-resize;
+            background: transparent;
+            transition: background 0.15s;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+        .resizer:hover, .resizer.dragging { background: rgba(47, 129, 247, 0.45); }
+        .resizer.hidden { display: none; }
+
+        /* Центральный редактор кода */
+        .editor-container {
+            flex: 1 1 auto;
+            display: flex;
+            min-width: 180px;
+            background: var(--bg-panel);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .gutter {
+            width: 48px;
+            background: var(--bg-subpanel);
+            border-right: 1px solid var(--border-subtle);
+            padding: 10px 6px;
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-size: var(--code-font-size);
+            line-height: var(--line-height);
+            color: var(--text-muted);
+            text-align: right;
+            user-select: none;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .gutter-row {
+            height: calc(var(--code-font-size) * var(--line-height));
+        }
+        .gutter-row.hl {
+            background: var(--hl-gutter);
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        .code-surface {
+            position: relative;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: auto;
+        }
+
+        .code-highlight, .code-textarea {
+            margin: 0;
+            padding: 10px 12px;
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-size: var(--code-font-size);
+            line-height: var(--line-height);
+            tab-size: 4;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            word-break: normal;
+            border: none;
+            outline: none;
+            width: 100%;
+            min-height: 100%;
+        }
+
+        .code-highlight {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            color: var(--text-main);
+            z-index: 1;
+        }
+
+        .code-textarea {
+            position: relative;
+            background: transparent;
+            color: transparent;
+            caret-color: var(--accent);
+            resize: none;
+            z-index: 2;
+            overflow: hidden;
+        }
+
+        /* Подсветка синтаксиса Си */
+        .tok-kw { color: var(--tok-kw); font-weight: 600; }
+        .tok-type { color: var(--tok-type); font-weight: 600; }
+        .tok-usertype { color: var(--tok-usertype); font-weight: 600; }
+        .tok-pre { color: var(--tok-pre); }
+        .tok-str { color: var(--tok-str); }
+        .tok-com { color: var(--tok-com); font-style: italic; }
+        .tok-num { color: var(--tok-num); }
+        .hl-line-bg {
+            background: var(--hl-line);
+            display: inline;
+            border-radius: 2px;
+        }
+
+        /* Правая панель (Плеер + Терминал printf) */
+        .right-dock {
+            width: 340px;
+            min-width: 200px;
+            max-width: 720px;
+            background: var(--bg-panel);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .audio-panel {
+            padding: 8px 10px;
+            background: var(--bg-subpanel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .audio-controls-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .play-btn {
+            background: var(--accent);
+            color: #ffffff;
+            border: none;
+            border-radius: 5px;
+            padding: 5px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            min-width: 78px;
+            flex-shrink: 0;
+        }
+        .play-btn.playing { background: #cf222e; }
+
+        .time-display {
+            font-family: ui-monospace, Consolas, monospace;
+            font-size: 12px;
+            color: var(--text-main);
+            min-width: 68px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .mini-wave-canvas {
+            flex: 1 1 auto;
+            min-width: 60px;
+            height: 30px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .printf-panel {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-panel);
+            color: var(--text-main);
+        }
+        .printf-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 10px;
+            background: var(--bg-toolbar);
+            border-bottom: 1px solid var(--border);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .printf-output {
+            flex: 1 1 auto;
+            margin: 0;
+            padding: 8px 10px;
+            font-family: ui-monospace, Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.45;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            background: var(--bg-panel);
+            color: var(--text-main);
+        }
+
+        /* Полноэкранный контейнер для spek.js */
+        #spectrum-host {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<div class="ide-shell">
+    <!-- 1. ВЕРХНЯЯ ПАНЕЛЬ -->
+    <div class="topbar">
+        <span class="brand-title">MCU Speech Synth IDE</span>
+
+        <button type="button" class="btn primary" id="btn-build-play">▶ Собрать и проиграть</button>
+
+        <button type="button" class="btn" id="btn-open">📂 Открыть</button>
+        <input type="file" id="file-loader" multiple accept=".c,.h,.wav,.json" style="display:none" />
+
+        <div class="dropdown">
+            <button type="button" class="btn" id="btn-save-toggle">💾 Сохранить ▾</button>
+            <div class="dropdown-menu" id="save-menu">
+                <button type="button" class="dropdown-item" id="save-active-file">main.c</button>
+                <button type="button" class="dropdown-item" id="save-project-all">Проект (.json)</button>
+            </div>
+        </div>
+
+        <button type="button" class="btn active" id="btn-toggle-sidebar">☰ Навигация</button>
+
+        <div class="search-box" title="Поиск по всем подключённым файлам">
+            <span>🔍</span>
+            <input type="text" id="search-input" placeholder="Поиск по файлам..." />
+            <span class="search-count" id="search-count">0/0</span>
+            <button type="button" class="mini-btn" id="search-prev">▲</button>
+            <button type="button" class="mini-btn" id="search-next">▼</button>
+        </div>
+
+        <div class="topbar-right">
+            <button type="button" class="btn" id="btn-font-dec" title="Уменьшить шрифт кода">A-</button>
+            <button type="button" class="btn" id="btn-font-inc" title="Увеличить шрифт кода">A+</button>
+            <button type="button" class="btn" id="btn-open-spectrum">📊 Спектроанализатор</button>
+        </div>
+    </div>
+
+    <!-- 2. ВКЛАДКИ ПОДКЛЮЧЁННЫХ ФАЙЛОВ -->
+    <div class="file-tabs-bar" id="file-tabs"></div>
+
+    <!-- 3. РАБОЧАЯ ОБЛАСТЬ -->
+    <div class="workspace">
+        <!-- Левая панель навигации -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-controls">
+                <button type="button" class="sidebar-toggle" id="toggle-scope">Глобально</button>
+                <button type="button" class="sidebar-toggle" id="toggle-kind">Функции</button>
+            </div>
+            <div class="symbol-list" id="symbol-list"></div>
+        </aside>
+
+        <div class="resizer" id="sidebar-resizer" title="Потяните мышью для изменения ширины навигации"></div>
+
+        <!-- Центральный редактор кода -->
+        <div class="editor-container">
+            <div class="gutter" id="editor-gutter"></div>
+            <div class="code-surface" id="code-surface">
+                <pre class="code-highlight" id="code-highlight" aria-hidden="true"></pre>
+                <textarea class="code-textarea" id="code-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+            </div>
+        </div>
+
+        <div class="resizer" id="right-resizer" title="Потяните мышью для изменения ширины плеера и терминала"></div>
+
+        <!-- Правая панель: аудиовыход + терминал отладочной печати -->
+        <aside class="right-dock" id="right-dock">
+            <div class="audio-panel">
+                <div class="audio-controls-row">
+                    <button type="button" class="play-btn" id="btn-audio-play">▶ Play</button>
+                    <span class="time-display" id="audio-time">00:00.00</span>
+                    <canvas class="mini-wave-canvas" id="mini-wave-canvas" title="Кликните в любое место волны для запуска воспроизведения с этой точки"></canvas>
+                </div>
+            </div>
+
+            <div class="printf-panel">
+                <div class="printf-header">
+                    <span>Консоль отладочной печати (printf)</span>
+                    <button type="button" class="mini-btn" id="btn-clear-log">Очистить</button>
+                </div>
+                <pre class="printf-output" id="printf-output"></pre>
+            </div>
+        </aside>
+    </div>
+</div>
+<!-- Хост полноэкранного спектроанализатора spek.js -->
+<div id="spectrum-host"></div>
+
+<script>
+(function () {
+    "use strict";
+
+    window.addEventListener("DOMContentLoaded", () => {
+        const printfEl = document.getElementById("printf-output");
+        const log = (msg) => {
+            if (printfEl) {
+                printfEl.textContent += msg + "\n";
+                printfEl.scrollTop = printfEl.scrollHeight;
+            }
+        };
+
+        // Проверка подключения всех модулей проекта
+        const requiredModules = [
+            { flag: "__missingCompilerState", name: "CompilerState.js" },
+            { flag: "__missingMasking", name: "Masking.js" },
+            { flag: "__missingPreprocessor", name: "Preprocessor.js" },
+            { flag: "__missingParser", name: "Parser.js" },
+            { flag: "__missingParserCore", name: "ParserCore.js" },
+            { flag: "__missingParserBaseRules", name: "ParserBaseRules.js" },
+            { flag: "__missingParserStructRules", name: "ParserStructRules.js" },
+            { flag: "__missingParserEnumRules", name: "ParserEnumRules.js" },
+            { flag: "__missingArrayRuntime", name: "ArrayRuntime.js" },
+            { flag: "__missingArrayHelperRules", name: "ArrayHelperRules.js" },
+            { flag: "__missingParserFunctionRules", name: "ParserFunctionRules.js" },
+            { flag: "__missingParserDispatcher", name: "ParserDispatcher.js" },
+            { flag: "__missingAstNodes", name: "AstNodes.js" },
+            { flag: "__missingExpressionParser", name: "ExpressionParser.js" },
+            { flag: "__missingTypeResolver", name: "TypeResolver.js" },
+            { flag: "__missingAstJsEmitter", name: "AstJsEmitter.js" },
+            { flag: "__missingJavaEmitter", name: "JavaEmitter.js" },
+            { flag: "__missingSpek", name: "spek.js" },
+            { flag: "__missingIdeEditor", name: "IdeEditor.js" },
+            { flag: "__missingIdeAudio", name: "IdeAudio.js" },
+            { flag: "__missingIdeRunner", name: "IdeRunner.js" }
+        ];
+
+        for (const m of requiredModules) {
+            if (window[m.flag]) {
+                log(`[Внимание] Не удалось загрузить файл ${m.name} рядом с index.html.`);
+            }
+        }
+
+        // Инициализация модулей IDE
+        const editor = window.IdeEditor ? new window.IdeEditor() : null;
+        const audio = window.IdeAudio ? new window.IdeAudio() : null;
+        if (audio) window.__ideAudioInstance = audio;
+
+        if (window.IdeRunner) {
+            const runner = new window.IdeRunner({ editor, audio });
+            window.__ideRunnerInstance = runner;
+            runner.runParserAndRefreshNav();
+        }
+    });
+})();
+</script>
+</body>
+</html>
+
+
